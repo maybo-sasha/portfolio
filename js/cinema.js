@@ -204,21 +204,43 @@
     const overlayOpen = () => !!document.querySelector('.about-overlay.is-open');
     // transition.js holds the deck while a returning picture shrinks into its card
     const held = () => document.documentElement.classList.contains('deck-held');
-    // slow out, slow in: the whole trip is one curve, with no hand-off in it
-    const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    // Smoother scroll (Sasha 11-29, twice): a glide moves the moment you flick, eases over 1.4s and lands softly. Every
+    // glide is cubic-bezier(.3, y1, .05, 1): y1 sets how fast it leaves. From rest that is a soft 1.6 (the old
+    // slow-out-slow-in curve held still for the first beat, which read as lag). A flick mid-glide starts the next glide
+    // at the speed the deck is already moving, so a chain of slides reads as one motion instead of slowing at each hand-off.
+    const bezier = (x1, y1, x2, y2) => {
+        const bx = t => 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t;
+        const by = t => 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+        return x => { if (x <= 0) return 0; if (x >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (bx(m) < x) lo = m; else hi = m; } return by((lo + hi) / 2); };
+    };
+    const easeFrom = slope => bezier(0.3, Math.max(0, Math.min(0.9, 0.3 * slope)), 0.05, 1);   // start slope = y1 / x1
+    const REST = 1.6, STEP = 1.4;
+
+    // the deck's speed right now, px per ms, from Lenis's own scroll updates
+    let vel = 0, lastY = lenis.scroll, lastT = performance.now();
+    lenis.on('scroll', ({ scroll }) => {
+        const now = performance.now(), dt = now - lastT;
+        if (dt > 0 && dt < 100) vel += ((scroll - lastY) / dt - vel) * 0.6; else vel = 0;
+        lastY = scroll; lastT = now;
+    });
 
     let moving = false;   // a move we started is in flight
+    let moveAt = 0, moveFor = 0;
 
     function goTo(i, duration) {
         i = Math.max(0, Math.min(slides.length - 1, i));
         const y = slideTops()[i];
         if (reduce) { lenis.scrollTo(y, { immediate: true }); return; }
         if (Math.abs(y - lenis.scroll) < 1) return;
-        moving = true;
+        const dist = y - lenis.scroll, ms = duration * 1000;
+        // already moving the same way: leave at that speed (normalised slope = speed × duration / distance)
+        const carry = moving && Math.sign(vel) === Math.sign(dist) ? Math.abs(vel) * ms / Math.abs(dist) : 0;
+        moving = true; moveAt = performance.now(); moveFor = ms;
         lenis.scrollTo(y, {
             duration: duration,
-            easing: easeInOut,
-            lock: true,       // nothing interrupts it half-way
+            easing: easeFrom(Math.max(REST, carry)),
+            lock: true,       // the visitor's own scroll can't fight it; a new flick in its second half carries on (below)
+            force: true,
             onComplete: () => { moving = false; },
         });
     }
@@ -242,7 +264,7 @@
         e.preventDefault();
         // Home / End cross several slides, so they get a little longer
         // (with About open the key is still swallowed, so the deck cannot creep under it)
-        if (!moving && !held() && !overlayOpen()) goTo(to, 1.15 + 0.12 * Math.max(0, Math.abs(to - active) - 1));
+        if (!moving && !held() && !overlayOpen()) goTo(to, STEP + 0.12 * Math.max(0, Math.abs(to - active) - 1));
     });
 
     // The rest is for a mouse or trackpad. A touch screen keeps its native
@@ -272,13 +294,15 @@
         lastWheel = now;
         lastSize  = size;
 
-        if (moving || held() || size < 2) return;
+        if (held() || size < 2) return;
         // a wheel's notches are all the same size, so let those through as well
         if (!fresh && size < 40) return;
+        // mid-glide: a new flick in the second half carries on to the next slide instead of being dropped
+        if (moving && performance.now() - moveAt < moveFor * 0.5) return;
 
         const to = active + (e.deltaY > 0 ? 1 : -1);
         if (to < 0 || to >= slides.length) return;
-        goTo(to, 1.15);
+        goTo(to, STEP);
     }, { passive: false, capture: true });
 
     // Dragging the deck (index.js) still moves it freely; when the hand comes
@@ -294,7 +318,7 @@
         let nearest = 0;
         tops.forEach((top, i) => { if (Math.abs(top - y) < Math.abs(tops[nearest] - y)) nearest = i; });
         if (Math.abs(tops[nearest] - y) < 1) return;
-        goTo(nearest, 0.8);
+        goTo(nearest, 0.95);
     }
     function settleSoon() {
         clearTimeout(idleTimer);

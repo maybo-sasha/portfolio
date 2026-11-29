@@ -244,3 +244,5 @@ html.lm-intro:not(.lm-ready) .intro { visibility: hidden; }
 /* reload: the page's black curtain is held from the first paint and cut away by the curve (js/curveWipe.js) */
 html.curve-enter::before { animation: none !important; transform: none !important; clip-path: var(--curve, none); }
 html.curve-done::before { display: none !important; }
+/* smoother home scroll (11-29): the titles move and blur every frame of the deck; their own layer keeps that off the page's paint */
+.slide .project-title { will-change: transform, filter; }

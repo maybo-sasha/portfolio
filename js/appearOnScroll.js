@@ -57,13 +57,24 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
         }
     }
 
+    // Smoother scroll (Sasha 11-29): every slide is measured once per frame, before anything is written, and both the
+    // active-slide check and the title parallax read those numbers. They used to read, write, read again per slide,
+    // which forced 5-6 style recalcs a frame while the deck moved.
+    let frameRects = null, frameStamp = -1;
+    function rects() {
+        const now = performance.now();
+        if (!frameRects || now - frameStamp > 4) { frameRects = Array.prototype.map.call(params, s => s.getBoundingClientRect()); frameStamp = now; }
+        return frameRects;
+    }
+
     function updateActive() {
         const vh = window.innerHeight;
         let closestDist = Infinity;
         let closestSlide = null;
 
-        params.forEach(slide => {
-            const rect = slide.getBoundingClientRect();
+        const rs = rects();
+        params.forEach((slide, i) => {
+            const rect = rs[i];
             const dist = Math.abs(rect.top + rect.height / 2 - vh / 2);
             if (dist < closestDist) { closestDist = dist; closestSlide = slide; }
         });
@@ -82,8 +93,10 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
         }));
     }
 
-    lenis.on('scroll', updateActive);
-    window.addEventListener('scroll', updateActive, { passive: true });
+    let lenisFrame = -1;
+    lenis.on('scroll', () => { lenisFrame = performance.now(); updateActive(); });
+    // the window's own scroll event follows Lenis's in the same frame; only act on it when Lenis didn't (no Lenis scroll)
+    window.addEventListener('scroll', () => { if (performance.now() - lenisFrame > 30) { frameRects = null; updateActive(); } }, { passive: true });
     updateActive();
 
     // ── Parallax — title only ──────────────────────────────────────────
@@ -92,25 +105,27 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
     // the same curve for the picture).
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const titles = Array.prototype.map.call(params, s => s.querySelector('.project-title'));
     function updateParallax() {
         const vh = window.innerHeight;
-        params.forEach(slide => {
-            const rect  = slide.getBoundingClientRect();
+        const rs = rects();                                  // all reads first (shared with updateActive this frame)
+        params.forEach((slide, i) => {                       // then only writes
+            const rect  = rs[i];
             const prog  = (rect.top + rect.height / 2 - vh / 2) / vh;
-            const title = slide.querySelector('.project-title');
+            const title = titles[i];
             if (!title) return;
-            gsap.set(title, { y: prog * 120 });
+            title.style.transform = 'translate3d(0,' + (prog * 120).toFixed(1) + 'px,0)';
             if (reduceMotion) return;
 
             const t = Math.min(1, Math.max(0, (Math.abs(prog) - 0.1) / 0.7));
-            const blur = (t * t * (3 - 2 * t) * 5).toFixed(1);   // px, 0 when centred
+            const blur = (Math.round(t * t * (3 - 2 * t) * 10) / 2).toFixed(1);   // px, 0 when centred; 0.5px steps, fewer repaints
             if (title._blur === blur) return;   // nothing to write for slides far off screen
             title._blur = blur;
             title.style.filter = blur === '0.0' ? '' : 'blur(' + blur + 'px)';
         });
     }
     lenis.on('scroll', updateParallax);
-    updateParallax();
+    frameRects = null; updateParallax();
 
     // ── Entry animation ────────────────────────────────────────────────
     function animateIn(slide) {
