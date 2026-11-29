@@ -200,3 +200,47 @@ main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-dcard__fig v
 main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .case-figure.og-tile { background: transparent !important; padding: 0 !important; box-shadow: none !important; }
 main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .case-figure.og-tile > :is(video, .ads-shot) { width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 18px !important; display: block; }
 main#optigenie#optigenie#optigenie#optigenie#optigenie .og-status .og-team { margin-top: var(--sp-xl, 5rem) !important; }
+
+/* ---------- OptiGenie + ADS frames (Sasha 2026-11-29) ---------- */
+/* One lighter grey on both pages. The page's 5% grain overlay darkens everything ~2.3%, so #f7f7f9 here is what
+   renders as #f1f1f3, the colour Sasha picked. Every film/still backdrop on these pages is baked to the same #f7f7f9
+   (work/portfolio-og-polish/rebake_grey.py), so frame and media stay one surface. Streams + AI skills keep #eeeeee. */
+main#optigenie, main#case[data-page="ads"] { --frame-grey: #f7f7f9; --frame-grey-soft: #f7f7f9; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main :is(.case-figure, .og-darkfig, .og-dcard__fig, .ads-shot, .ads-shot.recording-frame) { background-color: var(--frame-grey) !important; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .case-figure.og-tile { background: transparent !important; }
+
+/* rounded frames: the grey figure and the film inside it share one 18px radius (= the dark-theme and logo cards) */
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main figure.case-figure:not(.og-tile) { position: relative; border-radius: 18px !important; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main figure.case-figure:not(.og-tile) > .ads-shot { border-radius: 18px !important; overflow: hidden !important; }
+
+/* the figure number sits under the frame, never inside the grey */
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main figure.case-figure::after { position: absolute; left: 0; top: 100%; margin-top: .75rem !important; }
+
+/* Without / With the skill: the page's label style (uppercase, tracked) with a status dot; green = the good outcome */
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs { margin-top: 0 !important; padding: clamp(1rem, 2vw, 1.5rem) 0 clamp(1.5rem, 3vw, 2.25rem); align-items: center; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs span { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; font: 600 12px/1.2 var(--font-display) !important; letter-spacing: .14em !important; text-transform: uppercase; color: #6b6a7a !important; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs span::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .45; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs span:last-child { color: #067647 !important; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs span:last-child::before { opacity: 1; box-shadow: 0 0 0 3px rgba(6, 118, 71, .14); }
+/* the labels row is as wide as the film (capped at 70vh tall, 1896x1692), so each label sits under its own phone */
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs { width: min(calc(100% - 32px), calc(70vh * 1896 / 1692)); margin-inline: auto !important; box-sizing: border-box; }
+@media (max-width: 600px) { main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-vs span { font-size: clamp(9.5px, 2.6vw, 12px) !important; letter-spacing: .08em !important; gap: .4rem; white-space: nowrap; } }
+
+/* ---------- LineMask (Sasha 2026-11-29): text rises line by line from behind a mask (js/lineMask.js) ---------- */
+/* the clip only cuts the bottom edge, so tall caps on a tight line-height never lose their tops; the padding + negative
+   margin pair gives descenders room without moving the layout (one negative margin per line, nothing to collapse) */
+.lm-l { display: block; padding-bottom: .18em; margin-bottom: -.18em; clip-path: inset(-1em -2em 0 -2em); }
+.lm-i { display: block; white-space: nowrap; will-change: transform; }
+html.lm-intro .intro { animation: none !important; }
+html.lm-intro .intro > :is(p, h1, .intro-col) { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+html.lm-intro:not(.lm-ready) .intro { visibility: hidden; }
+
+.lm-noafter::after { content: none !important; }   /* LineMask: a sentence's ::after spacing is real text while it animates */
+.lm-run { display: block; }
+/* LineMask letters (headings): words stay whole, each letter clipped at its bottom edge */
+.lm-w { display: inline-block; white-space: nowrap; }
+.lm-c { display: inline-block; padding-bottom: .18em; margin-bottom: -.18em; clip-path: inset(-1em -.2em 0 -.2em); }
+.lm-ci { display: inline-block; will-change: transform; }
+/* reload: the page's black curtain is held from the first paint and cut away by the curve (js/curveWipe.js) */
+html.curve-enter::before { animation: none !important; transform: none !important; clip-path: var(--curve, none); }
+html.curve-done::before { display: none !important; }

@@ -224,12 +224,16 @@ function openAbout(triggerEl) {
 
     navLinks.forEach(l => l.classList.toggle('active', l.dataset.page === 'about'));
 
+    // Glimm (Sasha 11-29): a bubbly, glitchy silver band sweeps across and About is revealed behind it. The circle
+    // stays as the fallback for reduced motion or no WebGL.
+    // closing faded the blocks out; the line masks need them back at rest before they split
+    gsap.set('.about-block', { opacity: 1, y: 0 });
+    if (window.Glimm && window.Glimm.reveal(overlay, 'open', { origin: triggerEl })) return;   // Glimm band + line masks
     gsap.to(overlay, {
         clipPath: `circle(150vmax at ${origin})`,
         duration: 0.9,
         ease: 'power3.inOut',
     });
-
     gsap.fromTo('.about-block',
         { opacity: 0, y: 30 },
         { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out', delay: 0.5 }
@@ -250,17 +254,20 @@ function closeAbout() {
         opacity: 0, y: -20, duration: 0.25, ease: 'power2.in',
     });
 
-    gsap.to(overlay, {
-        clipPath: `circle(0px at ${origin})`,
-        duration: 0.75,
-        ease: 'power3.inOut',
-        delay: 0.1,
-        onComplete: () => {
-            overlay.classList.remove('is-open');
-            overlay.setAttribute('aria-hidden', 'true');
-            aboutOpen = false;
-        }
-    });
+    const closed = () => {
+        overlay.classList.remove('is-open');
+        overlay.setAttribute('aria-hidden', 'true');
+        aboutOpen = false;
+    };
+    if (!(window.Glimm && window.Glimm.reveal(overlay, 'close', { origin: aboutLink, onDone: closed }))) {
+        gsap.to(overlay, {
+            clipPath: `circle(0px at ${origin})`,
+            duration: 0.75,
+            ease: 'power3.inOut',
+            delay: 0.1,
+            onComplete: closed,
+        });
+    }
 
     navLinks.forEach(l => l.classList.toggle('active', l.dataset.page === 'work'));
 }

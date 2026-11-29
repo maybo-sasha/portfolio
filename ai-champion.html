@@ -1535,7 +1535,8 @@ main#case#case#case#case .og-main #ch-design-os .dd-figure { margin: 2.5rem 0 3r
         #ch-design-os .dl-close--one .dl-takeaway { margin-top: 1rem; }
 </style>
 <script data-goatcounter="https://maybosasha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-    <link rel="stylesheet" href="./style/voice.css?v=d867095908bf">
+    <link rel="stylesheet" href="./style/voice.css?v=43c9bea2395f">
+    <script src="./js/curveWipe.js"></script>
 </head>
 <body>
 
@@ -2006,13 +2007,14 @@ main#case#case#case#case .og-main #ch-design-os .dd-figure { margin: 2.5rem 0 3r
         var overlayOpen = false;
         function openOverlay() {
             overlayOpen = true; overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false');
-            gsap.to(overlay, { clipPath: 'circle(150vmax at 100% 0%)', duration: 1.1, ease: 'power3.inOut' });
+            if (!(window.Glimm && Glimm.reveal(overlay, 'open'))) gsap.to(overlay, { clipPath: 'circle(150vmax at 100% 0%)', duration: 1.1, ease: 'power3.inOut' });   // Glimm sweep (11-29), circle = fallback
             document.documentElement.style.overflow = 'hidden';
         }
         function closeOverlay() {
             overlayOpen = false; overlay.setAttribute('aria-hidden', 'true');
-            gsap.to(overlay, { clipPath: 'circle(0px at 100% 0%)', duration: 0.9, ease: 'power3.inOut',
-                onComplete: function () { overlay.classList.remove('is-open'); } });
+            var closed = function () { overlay.classList.remove('is-open'); };
+            if (!(window.Glimm && Glimm.reveal(overlay, 'close', { onDone: closed }))) gsap.to(overlay, { clipPath: 'circle(0px at 100% 0%)', duration: 0.9, ease: 'power3.inOut',
+                onComplete: closed });
             document.documentElement.style.overflow = '';
         }
         navLinks.forEach(function (link) {
@@ -2030,6 +2032,8 @@ main#case#case#case#case .og-main #ch-design-os .dd-figure { margin: 2.5rem 0 3r
     <script src="./js/workMenu.js"></script>
     <script src="./js/cursor.js"></script>
     <script src="./js/transitionFade.js"></script>
+    <script src="./js/lineMask.js"></script>
+    <script src="./js/glimm.js"></script>
     <script src="./js/projectNav.js?v=820e0cea16f6"></script>
     <script src="./js/prefetch.js" defer></script>
     <script src="./js/lazyVideo.js"></script>

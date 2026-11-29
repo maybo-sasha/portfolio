@@ -69,6 +69,16 @@
         setTimeout(function () {
             if (removed) return;
             root.classList.remove('loading');
+            // Sasha 11-29: the loader leaves through the curve, with its counter still on it (js/curveWipe.js), and the
+            // intro type starts as the curve's second half starts. Old slide-up stays as the fallback.
+            if (!reduce.matches && window.CurveWipe && window.CurveWipe.exitLoader(el, {
+                onHalf: function () { window.dispatchEvent(new Event('intro:go')); },
+                onDone: remove
+            })) {
+                root.classList.add('curve-exit');
+                root.classList.remove('intro-pending');
+                return;
+            }
             el.classList.add('is-done');
             setTimeout(remove, reduce.matches ? 0 : 500);
         }, reduce.matches ? 0 : 150);

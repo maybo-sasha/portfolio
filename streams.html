@@ -745,7 +745,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9000; pointer-eve
 <style id="streams-films">main#case#case#case#case .og-main .v1-problem { margin-bottom: var(--sp-xl); } main#case#case#case#case .og-main .v1-grid { margin-top: var(--sp-l) !important; } main#case#case#case#case .og-main .v1-voice { margin-top: var(--sp-l); padding: clamp(24px,3vw,40px); background: #f6f3ff; border-radius: 24px; } main#case#case#case#case .og-main .v1-voice .adopt-k { font: 600 .78rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #4f4e5c; margin: 0 0 .8rem; } main#case#case#case#case .og-main .v1-quote { margin: 0 !important; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.2rem, 1.7vw, 1.6rem); line-height: 1.45; letter-spacing: -.02em; color: #1d1856; max-width: 60ch; } main#case#case#case#case .og-main .v1-next { margin-top: var(--sp-xl) !important; padding-top: var(--sp-xl); border-top: 1px solid var(--line); } main#case#case#case#case .og-main .story-sketch--film .sch-film { display: block; width: 100%; height: auto; mix-blend-mode: multiply; } main#case#case#case#case .og-main .story-sketch--film > svg#mg-challenge { display: none !important; } @media (prefers-reduced-motion: reduce) { main#case#case#case#case .og-main .story-sketch--film .sch-film { display: none; } main#case#case#case#case .og-main .story-sketch--film > svg#mg-challenge { display: block !important; } } main#case#case#case#case .og-main #challenge .ads-h2 { max-width: none !important; } @media (min-width: 721px) { main#case#case#case#case .og-main #challenge .ads-h2 { white-space: nowrap; } } /* Sasha 11-17: the challenge title on one line */ main#case#case#case#case .og-main .story-sketch--film .sfl-film { display: block; width: 100%; height: auto; mix-blend-mode: multiply; } main#case#case#case#case .og-main .story-sketch--film > svg#mg-flow { display: none !important; } @media (prefers-reduced-motion: reduce) { main#case#case#case#case .og-main .story-sketch--film .sfl-film { display: none; } main#case#case#case#case .og-main .story-sketch--film > svg#mg-flow { display: block !important; } } /* Sasha 11-17: challenge figure as a HyperFrames film (streams_ch_anim.py), plays once; SVG = reduced-motion still */</style>
 <script data-goatcounter="https://maybosasha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style id="sample-note-style">.sub .sample-note{display:block;margin-top:1.1rem;font-size:.78rem;line-height:1.5;letter-spacing:.01em;color:var(--muted,#6b6a7a);opacity:.9}</style>
-    <link rel="stylesheet" href="./style/voice.css?v=d867095908bf">
+    <link rel="stylesheet" href="./style/voice.css?v=43c9bea2395f">
 <style id="streams-stack">/* Streams: the screen sits under its text at every width (Sasha 11-23) */
 @media (min-width: 1680px) {
   main#case#case#case#case#case .og-main .ads-sec .media-story, main#case#case#case#case#case .og-main .ads-sec .media-story--lead { grid-template-columns: minmax(0, 1fr) !important; row-gap: var(--sp-l, 3.5rem) !important; }
@@ -754,6 +754,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9000; pointer-eve
   main#case#case#case#case#case .og-main .ads-sec .media-story > .case-figure { grid-column: 1 !important; grid-row: 2 !important; width: 100% !important; max-width: none !important; justify-self: stretch !important; }
 }
 </style>
+    <script src="./js/curveWipe.js"></script>
 </head>
 <body>
 
@@ -909,14 +910,14 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9000; pointer-eve
             overlayOpen = true; overlay.inert = false;
             overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false');
             lockDialog(overlay);
-            if (hasGsap && !reduceMotion) gsap.to(overlay, { clipPath: 'circle(150vmax at 100% 0%)', duration: 1.1, ease: 'power3.inOut', overwrite: true });
+            if (window.Glimm && Glimm.reveal(overlay, 'open')) { /* Glimm sweep (11-29) */ } else if (hasGsap && !reduceMotion) gsap.to(overlay, { clipPath: 'circle(150vmax at 100% 0%)', duration: 1.1, ease: 'power3.inOut', overwrite: true });
             else overlay.style.clipPath = 'circle(150vmax at 100% 0%)';
             overlay.querySelector('.about-back').focus({ preventScroll: true });
         }
         function closeOverlay() {
             if (!overlayOpen) return;
             overlayOpen = false; overlay.inert = true; overlay.setAttribute('aria-hidden', 'true');
-            if (hasGsap && !reduceMotion) gsap.to(overlay, { clipPath: 'circle(0px at 100% 0%)', duration: 0.9, ease: 'power3.inOut', overwrite: true,
+            if (window.Glimm && Glimm.reveal(overlay, 'close', { onDone: () => overlay.classList.remove('is-open') })) { /* Glimm sweep */ } else if (hasGsap && !reduceMotion) gsap.to(overlay, { clipPath: 'circle(0px at 100% 0%)', duration: 0.9, ease: 'power3.inOut', overwrite: true,
                 onComplete: () => overlay.classList.remove('is-open') });
             else { overlay.style.clipPath = 'circle(0px at 100% 0%)'; overlay.classList.remove('is-open'); }
             overlay.querySelector('video')?.pause();
@@ -1017,6 +1018,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9000; pointer-eve
     <script src="./js/workMenu.js"></script>
     <script src="./js/cursor.js"></script>
     <script src="./js/transitionFade.js"></script>
+    <script src="./js/lineMask.js"></script>
+    <script src="./js/glimm.js"></script>
     <script src="./js/projectNav.js?v=820e0cea16f6"></script>
     <script src="./js/prefetch.js" defer></script>
     <script src="./js/lazyVideo.js"></script>

@@ -8,8 +8,10 @@ const base = './';
 
 // Discover the classic scripts actually used by published pages. Module scripts
 // are bundled by Vite; archived pages do not add scripts or assets to the build.
+// The path stops at "?" or "#": a cache stamp (projectNav.js?v=…) is not part of the file name. Keeping it made
+// the copy look for a file that does not exist, so projectNav.js, loader.js and checksRun.js 404'd live (fixed 2026-11-29).
 const runtimeScripts = [...new Set(publishedPages.flatMap(page =>
-  [...readFileSync(resolve(__dirname, page), 'utf8').matchAll(/<script\s+src=["']\.\/(js\/[^"']+)["']/g)]
+  [...readFileSync(resolve(__dirname, page), 'utf8').matchAll(/<script\s+src=["']\.\/(js\/[^"'?#]+)[^"']*["']/g)]
     .map(match => match[1])
 ))];
 
