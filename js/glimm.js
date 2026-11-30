@@ -11,7 +11,7 @@
 //              rows and a faint flicker; the reveal polygon reads the same tear offsets, so the page tears with the band
 //   futuristic a thin laser line on the leading edge, scanlines across the band, a faint HUD grid in the wash
 // Everything is one neutral grey ramp plus white highlights: no hue. Closing runs the band back right to left. The About
-// type rises with the page's letter/line masks (js/lineMask.js).
+// type decodes behind the crest (js/decode.js), or rises with its line masks (js/lineMask.js) without it.
 //
 //   Glimm.reveal(overlay, 'open' | 'close', { onDone, rise: elements })
 //     → true if it ran; false means "use your fallback" (no WebGL, reduced motion). Callers keep their old circle.
@@ -182,6 +182,13 @@
         if (x.onDone) x.onDone();
     }
 
+    // when the opening crest reaches x (0..1 of the width), in ms from the start of the sweep
+    function crestAt(x) {
+        var lo = 0, hi = 1;
+        for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (START + (END - START) * easeInOutCubic(m) < x) lo = m; else hi = m; }
+        return lo * SWEEP_MS;
+    }
+
     function reveal(el, mode, opts) {
         opts = opts || {};
         if (!el || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
@@ -196,10 +203,12 @@
         canvas.style.display = 'block';
         clipTo(el, from, (performance.now() - t0) / 1000);
         // the About type rises from its masks (letters for "about me", lines for the rest) once the band has passed the left column
-        if (open && window.LineMask) {
-            var rise = opts.rise || el.querySelectorAll('.about-hello h2, .about-skills, .about-block > *');
-            window.LineMask.play(rise, { delay: 380, chars: '.about-hello h2' });
-        }
+        // (since 2026-11-30) the About type decodes behind the crest (js/decode.js): each letter scrambles until the band
+        // has passed it, then locks in. LineMask's rise stays as the fallback when decode.js isn't on the page.
+        if (window.Decode) window.Decode.finish();
+        var type = opts.rise || el.querySelectorAll('.about-back, .about-hello h2, .about-skills, .about-block > *');
+        if (open && window.Decode) window.Decode.play(type, { at: crestAt });
+        else if (open && window.LineMask) window.LineMask.play(type, { delay: 380, chars: '.about-hello h2' });
         var a0 = performance.now();
         var sweep = function (now) {
             if (x.done) return;

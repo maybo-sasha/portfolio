@@ -237,6 +237,13 @@ html.lm-intro:not(.lm-ready) .intro { visibility: hidden; }
 
 .lm-noafter::after { content: none !important; }   /* LineMask: a sentence's ::after spacing is real text while it animates */
 .lm-run { display: block; }
+/* Decode (js/decode.js): while About opens the real text keeps its place but loses its fill; a layer draws each letter
+   at its measured position, scrambled until it locks */
+.dc-hide, .dc-hide * { -webkit-text-fill-color: transparent !important; }
+.dc-hide .dc-layer, .dc-hide .dc-layer *, .dc-layer, .dc-layer * { -webkit-text-fill-color: currentColor !important; }
+.dc-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.dc-layer i { position: absolute; font-style: inherit; white-space: pre; transform: translateX(-50%); }
+.dc-layer i.on { transform: none; }
 /* LineMask letters (headings): words stay whole, each letter clipped at its bottom edge */
 .lm-w { display: inline-block; white-space: nowrap; }
 .lm-c { display: inline-block; padding-bottom: .18em; margin-bottom: -.18em; clip-path: inset(-1em -.2em 0 -.2em); }
