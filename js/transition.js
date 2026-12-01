@@ -163,6 +163,7 @@
                 // its own hero is the same one
                 clip: clipName(v.getAttribute('src') || (v.dataset.playlist || '').split(',')[0]),
                 crop: v.dataset.crop || '',
+                focus: v.dataset.focus || '',           // where a phone's tall card crops the film
                 // the playground is entered through the curtain, so it leaves that way too
                 zoom: !/playground\.html/i.test(href),
             };
@@ -219,6 +220,7 @@
             'will-change:width,height,top,left;';
         const img = new Image();
         if (video.dataset.crop) img.dataset.crop = video.dataset.crop;   // same crop as the card
+        if (video.dataset.focus) img.dataset.focus = video.dataset.focus;
         img.style.cssText = FILL;
         img.src = (shot && shot.image) || video.poster;
         overlay.appendChild(img);

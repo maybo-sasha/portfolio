@@ -313,14 +313,16 @@ function initHoverEffects() {
     const ease = (rate, frames) => 1 - Math.pow(1 - rate, frames);
 
     // The plane fills its card the way object-fit: cover would: a card taller than the video (the phone layout)
-    // shows its centre, at full height. On a 16:9 card the window is the whole frame, as before.
+    // shows its centre at full height, or its left edge when the video says data-focus="left" (the walkthroughs keep
+    // the app's sidebar and page title; style.css cuts the same window). On a 16:9 card the window is the whole frame.
     function coverCrop(item, W, H) {
         const el = item.mediaEl;
         if (!item.isVideo || !W || !H) return;
         const base = el.dataset.crop === 'bottom' ? CROP_BOTTOM : CROP_NONE;
         const media = (el.videoWidth || 16) / (el.videoHeight || 9), box = W / H;
         const sx = box < media ? box / media : 1, sy = box > media ? media / box : 1;
-        item.mat.uniforms.uCrop.value.set(base.x + base.z * (1 - sx) / 2, base.y + base.w * (1 - sy) / 2, base.z * sx, base.w * sy);
+        const fx = el.dataset.focus === 'left' ? 0 : 0.5;
+        item.mat.uniforms.uCrop.value.set(base.x + base.z * (1 - sx) * fx, base.y + base.w * (1 - sy) / 2, base.z * sx, base.w * sy);
     }
 
     function updateMeshes() {

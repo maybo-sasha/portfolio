@@ -31,6 +31,7 @@
                         const root = document.documentElement;
                         root.classList.add('returning');
                         if (card.crop) root.classList.add('returning-crop');
+                        if (card.focus === 'left') root.classList.add('returning-left');
                         root.style.setProperty('--return-poster', 'url("' + (frame || card.poster) + '")');
                         window.__returnTo.zoom = true;
                     }
@@ -39,7 +40,7 @@
         } catch (error) {}
     </script>
 <script data-goatcounter="https://maybosasha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-    <link rel="stylesheet" href="./style/voice.css?v=9466c30e49fa">
+    <link rel="stylesheet" href="./style/voice.css?v=1796ec8e1427">
 </head>
 <body>
 
@@ -154,7 +155,7 @@
                     <h2 class="project-title">AI Decisioning Studio<span class="title-fill">AI Decisioning Studio</span></h2>
                     <a class="project-card" href="ai-decisioning-studio.html">
                         <div class="project-img-wrap is-wide">
-                            <video class="project-video" src="./assets/ai-decisioning-studio/ads-walk-m.mp4?v=f538ce59bc7e" data-m="./assets/ai-decisioning-studio/ads-walk-m.mp4?v=f538ce59bc7e" poster="./assets/ai-decisioning-studio/ads-walk-poster.webp?v=3fbe32c76c27" muted loop playsinline preload="none"></video>
+                            <video class="project-video" data-focus="left" src="./assets/ai-decisioning-studio/ads-walk-m.mp4?v=f538ce59bc7e" data-m="./assets/ai-decisioning-studio/ads-walk-m.mp4?v=f538ce59bc7e" poster="./assets/ai-decisioning-studio/ads-walk-poster.webp?v=3fbe32c76c27" muted loop playsinline preload="none"></video>
                         </div>
                     </a>
                 </div>
@@ -168,7 +169,7 @@
                     <h2 class="project-title">Streams<span class="title-fill">Streams</span></h2>
                     <a class="project-card" href="streams.html">
                         <div class="project-img-wrap is-wide">
-                            <video class="project-video" src="./assets/streams/streams-walk-m.mp4?v=42d3c05aa52c" data-m="./assets/streams/streams-walk-m.mp4?v=42d3c05aa52c" poster="./assets/streams/streams-walk-poster.webp?v=aa18ef049f52" muted loop playsinline preload="none"></video>
+                            <video class="project-video" data-focus="left" src="./assets/streams/streams-walk-m.mp4?v=42d3c05aa52c" data-m="./assets/streams/streams-walk-m.mp4?v=42d3c05aa52c" poster="./assets/streams/streams-walk-poster.webp?v=aa18ef049f52" muted loop playsinline preload="none"></video>
                         </div>
                     </a>
                 </div>
@@ -270,14 +271,14 @@
     <!-- App scripts -->
     <script src="./js/particales.js"></script>
     <script src="./js/appearOnScroll.js?v=5897e898b365"></script>
-    <script src="./js/hoverEffect.js"></script>
+    <script src="./js/hoverEffect.js?v=4105ac8f96d1"></script>
     <script src="./js/index.js?v=8672eff854d7"></script>
     <script src="./js/cinema.js?v=48f1f79c9a95"></script>
 
-    <script src="./js/transitionFade.js"></script>
+    <script src="./js/transitionFade.js?v=73231fe558aa"></script>
     <script src="./js/glimm.js?v=a1fab646403a"></script>
     <script src="./js/decode.js?v=9ebecaeb58f1"></script>
-    <script src="./js/transition.js"></script>
+    <script src="./js/transition.js?v=71707ba700e5"></script>
     <script src="./js/workMenu.js"></script>
     <script src="./js/scrollProgress.js"></script>
     <script src="./js/prefetch.js" defer></script>

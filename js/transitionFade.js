@@ -96,6 +96,7 @@
             'transition:opacity 0.3s cubic-bezier(0.23,1,0.32,1),transform 0.32s cubic-bezier(0.23,1,0.32,1);';
         const img = new Image();
         if (card.crop) img.dataset.crop = card.crop;
+        if (card.focus) img.dataset.focus = card.focus;
         img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
         img.src = shot.image;
         cover.appendChild(img);

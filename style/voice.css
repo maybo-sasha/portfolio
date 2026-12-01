@@ -190,10 +190,14 @@ main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main :is(.case-figure
 /* the decision-card phones draw their bezel as a ring: keep it (Sasha 11-23: "we lost our mobile frame") */
 main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main .og-dcard__fig video { box-shadow: 0 0 0 9px #16151f, 0 0 0 10px #2c2a3a !important; }
 
-/* ---------- phones (Sasha 11-23): cards take the film's own 16:9, so walkthroughs aren't cropped; the greeting sits under the title in size ---------- */
-@media (max-width: 900px) {
+/* ---------- tablets (Sasha 11-23): cards take the film's own 16:9, so walkthroughs aren't cropped. Phones (≤600px) get one
+   tall card per project since 12-01 (style.css, Mobile block) ---------- */
+@media (min-width: 601px) and (max-width: 900px) {
   html body .project-img-wrap, html body .project-img-wrap.is-phone { height: auto !important; aspect-ratio: 16 / 9 !important; min-height: 0 !important; }
   html body .project-img-wrap > video, html body .project-img-wrap > img, html body .project-img-wrap > canvas { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+}
+/* the greeting sits under the title in size */
+@media (max-width: 900px) {
   html body .intro-hi { font-size: clamp(1.35rem, 6vw, 1.6rem) !important; font-weight: 600 !important; letter-spacing: -0.01em !important; line-height: 1.2 !important; margin-bottom: .5rem !important; opacity: .72; }
 }
 /* OptiGenie motion tiles: the film is the surface; no grey box round or under it (Sasha 11-23: "grey leftovers") */

@@ -535,6 +535,11 @@ body:has(.about-overlay.is-open) #logo {
     object-fit: cover !important;
     transform: scale(1.1) translateY(-3.6%);
 }
+/* Where a tall phone card crops a wide film (Sasha 12-01). "left" keeps the app's sidebar and page title in the
+   walkthroughs. By ATTRIBUTE for the same reason as data-crop; js/hoverEffect.js cuts the same window. */
+@media (max-width: 600px) {
+    [data-focus="left"] { object-position: 0% 50% !important; }
+}
 /* Phone variant — portrait app screenshot shown in full (e.g. Tetris loading screen) */
 .project-img-wrap.is-phone {
     width: auto;
@@ -705,6 +710,7 @@ html.returning::before {
     animation: return-failsafe 0.4s ease 3.5s forwards;
 }
 html.returning-crop::before { transform: scale(1.1) translateY(-3.6%); }   /* as [data-crop="bottom"] */
+@media (max-width: 600px) { html.returning.returning-left::before { background-position: 0% 50%; } }   /* as [data-focus="left"] */
 html.landed::before { display: none; }
 /* held still while the picture shrinks into its card (js/transition.js) */
 html.deck-held body { pointer-events: none; touch-action: none; }
@@ -1077,21 +1083,31 @@ html.deck-held body { pointer-events: none; touch-action: none; }
 
 /* ─── Mobile (≤ 600px) ─────────────────────────────── */
 @media (max-width: 600px) {
-    /* title and card centred between the header and the category line, so the card is never cut off at the bottom */
-    .slide {
+    /* Sasha 12-01: on a phone each project takes the screen. One tall card fills the space between the header (5rem)
+       and a caption line at the foot (category left, number right), inside the header's 5vw gutter. The group sits on
+       the caption, so the card is in the same place on every project as the deck snaps; the height a one-line title
+       doesn't use stays above it. Space under the card: 3.625rem = caption 18px + 12px gap + 1.75rem foot. */
+    .slide:not(.slide--intro) {
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
         height: 100svh;
-        padding: 5rem 0 7rem;
+        padding: 5rem 5vw 0;
+        gap: 0;
     }
-    /* the card fills the phone, taller than the video: js/hoverEffect.js crops its centre to fit, like cover
-       (the earlier 86vw rule sits above the base rule and loses to it) */
+    .slide:not(.slide--intro) .slide-inner { flex: 1; min-height: 0; justify-content: flex-end; gap: 1rem; padding-bottom: 3.625rem; }
+    .slide .project-title { font-size: clamp(1.75rem, 10.5vw, 3rem); }
+    .slide .project-card { width: 100%; }
+    /* taller than the film: it fills the card like cover (js/hoverEffect.js crops the same window), capped at 2:3.
+       Height = screen - header 5rem - caption zone 3.625rem - gap 1rem - 1.5rem air - a two-line title (2 x 1.05 x its size) */
     .project-img-wrap.is-wide {
-        width: 90vw;
-        aspect-ratio: 4 / 5;
-        max-height: 60svh;
+        width: 100%;
+        height: min(calc(100svh - 11.125rem - min(22.05vw, 6.3rem)), 135vw);
+        aspect-ratio: auto;
+        max-height: none;
     }
     .project-img-wrap.is-wide .project-video { object-fit: cover; }
+    .slide .project-category { left: 5vw; right: auto; bottom: 1.75rem; transform: none; text-align: left; white-space: nowrap; }
+    .slide .slide-num { left: auto; right: 5vw; bottom: 1.75rem; transform: none; }
 
     .hero-desc {
         position: relative;
