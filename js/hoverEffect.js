@@ -109,6 +109,8 @@ function initHoverEffects() {
                 uFocus:       { value: 1.0 }, // 1 = slide centred in the viewport, 0 = a slide away
                 uHover:       { value: 0.0 }, // 0..1, eased on pointer enter/leave (a slight push-in)
                 uCrop:        { value: (mediaEl.dataset.crop === 'bottom' ? CROP_BOTTOM : CROP_NONE).clone() },
+                uSize:        { value: new THREE.Vector2(1, 1) }, // the card in device pixels
+                uRadius:      { value: 0.0 }, // its top corners' radius in device pixels (the phone feed card), 0 = square
             },
             transparent: true,
             vertexShader: `
@@ -128,6 +130,8 @@ function initHoverEffects() {
                 uniform float uFocus;
                 uniform float uHover;
                 uniform vec4 uCrop;
+                uniform vec2 uSize;
+                uniform float uRadius;
                 varying vec2 vUv;
 
                 const int TAPS = 24;
@@ -177,6 +181,14 @@ function initHoverEffects() {
                     // uDir =-1: top-to-bottom (scroll up),   flip the UV
                     float uvY = uDir > 0.0 ? vUv.y : 1.0 - vUv.y;
                     float mask = step(uvY, rev);
+
+                    // Rounded top corners, as the card's border-radius draws them (the bottom joins the title panel).
+                    // The distance to the nearest point of the inset top edge, less the radius: inside the card < 0.
+                    if (uRadius > 0.0) {
+                        vec2 px = vUv * uSize;
+                        vec2 c = vec2(clamp(px.x, uRadius, uSize.x - uRadius), min(px.y, uSize.y - uRadius));
+                        mask *= 1.0 - smoothstep(-0.75, 0.75, length(px - c) - uRadius);
+                    }
                     gl_FragColor = vec4(rgb, mask);
                 }
             `,
@@ -185,7 +197,7 @@ function initHoverEffects() {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
         scene.add(mesh);
 
-        const item = { wrap, mediaEl, mesh, mat, loaded: false, pendingReveal: false, isVideo };
+        const item = { wrap, mediaEl, mesh, mat, loaded: false, pendingReveal: false, isVideo, radius: 0 };
         items.push(item);
 
         if (isVideo) {
@@ -331,6 +343,7 @@ function initHoverEffects() {
         const visW = visH * camera.aspect;
         const vw = window.innerWidth, vh = window.innerHeight;
 
+        const dpr = renderer.getPixelRatio();
         items.forEach(item => {
             const { wrap, mesh, mat } = item;
             const rect = wrap.getBoundingClientRect();
@@ -339,7 +352,10 @@ function initHoverEffects() {
             const cy = (rect.top  + H / 2) / vh;
             // A slide on its way in sits at 95% and grows to full size as it reaches the
             // centre; the scroll is already eased, so the size follows it smoothly.
-            const grow = reduceMotion ? 1 : 1 - 0.05 * smoothstep(0.02, 0.6, Math.abs(cy - 0.5));
+            // A rounded card (the phone feed) is a box the film fills, so it stays whole.
+            const grow = reduceMotion || item.radius ? 1 : 1 - 0.05 * smoothstep(0.02, 0.6, Math.abs(cy - 0.5));
+            mat.uniforms.uSize.value.set(W * dpr, H * dpr);
+            mat.uniforms.uRadius.value = item.radius * dpr;
             mesh.scale.set((W / vw) * visW * grow, (H / vh) * visH * grow, 1);
             mesh.position.x = (cx - 0.5) * visW;
             mesh.position.y = (0.5 - cy) * visH;
@@ -357,7 +373,12 @@ function initHoverEffects() {
     }
 
     // ── Resize ──────────────────────────────────────────────────────────
+    // the card's corner radius, read again when the layout may have changed (style.css rounds only the phone card)
+    const readRadius = () => items.forEach(item => { item.radius = parseFloat(getComputedStyle(item.wrap).borderTopLeftRadius) || 0; });
+    readRadius();
+
     window.addEventListener('resize', () => {
+        readRadius();
         const w = window.innerWidth, h = window.innerHeight;
         renderer.setSize(w, h);
         rt.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());

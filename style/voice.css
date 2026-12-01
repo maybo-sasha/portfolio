@@ -257,3 +257,135 @@ html.curve-enter::before { animation: none !important; transform: none !importan
 html.curve-done::before { display: none !important; }
 /* smoother home scroll (11-29): the titles move and blur every frame of the deck; their own layer keeps that off the page's paint */
 .slide .project-title { will-change: transform, filter; }
+
+/* ── The phone app bar (Sasha 2026-12-01: "should look more like an app native website", home and inner pages) ──
+   One 3.5rem bar on every page, the way a phone app draws it. On the home page it holds the name and an About pill, and
+   fills in once the feed moves under it. On a project page it holds a chevron Back, and the project's name slides into its
+   middle once the big title has gone under it (js/appBar.js sets html.is-scrolled and body.bar-titled). Here, at the end of voice.css, not in a file of its own:
+   a new stylesheet on every page made Vite merge it with this one into a shared chunk that loaded first, and this file
+   has to load last. The About page and
+   the About overlay get the same Back. Phones only: tablets and desktop keep the header they had. */
+
+/* js/appBar.js adds the project's name to the header at every width; only a phone shows it */
+.nav-header .bar-title { display: none; }
+
+@media (max-width: 600px) {
+    /* ── home ── */
+    body:has(main[data-barba-namespace="home"]) .nav-header {
+        height: 3.5rem;
+        padding: 0 16px;
+        background: transparent;
+        transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    html.is-scrolled body:has(main[data-barba-namespace="home"]) .nav-header {
+        background: rgba(15, 15, 15, 0.72);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        backdrop-filter: blur(20px) saturate(180%);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    body:has(main[data-barba-namespace="home"]) #logo .logo-sub { display: none; }
+    body:has(main[data-barba-namespace="home"]) #logo .logo-name { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
+    body:has(main[data-barba-namespace="home"]) .nav-header .nav-link {
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.12);
+        padding: 7px 14px;
+        border-radius: 999px;
+        transition: background-color 0.2s ease;
+    }
+    body:has(main[data-barba-namespace="home"]) .nav-header .nav-link:active { background: rgba(255, 255, 255, 0.22); }
+    body:has(main[data-barba-namespace="home"]) .nav-header .nav-link::after { display: none; }
+
+    /* ── project pages ── */
+    body:has(.inner-back) .nav-header { height: 3.5rem; }
+    /* the hero film starts under the bar, which is now 3.5rem, not 5rem */
+    html body main .ads-hero { height: calc(56.25vw + 3.5rem); }
+    html body main .ads-hero video { top: 3.5rem; height: calc(100% - 3.5rem); }
+
+    /* Back = a chevron and the word, in the bar's own type; white over the dark hero, ink after it */
+    html body:has(.inner-back) a.inner-back,
+    html body.about-light a.about-back-link,
+    html body .about-overlay a.about-back {
+        top: 0 !important;
+        left: 0 !important;
+        height: 3.5rem;
+        padding: 0 14px 0 8px !important;
+        gap: 2px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        font-size: 1.0625rem !important;
+        font-weight: 500 !important;
+        letter-spacing: -0.01em !important;
+        text-transform: none !important;
+        color: #0f0f0f !important;
+        transition: opacity 0.2s ease, color 0.3s ease;
+    }
+    html body.is-over-hero:has(.inner-back) a.inner-back { color: #fff !important; }
+    html body:has(.inner-back) a.inner-back:active,
+    html body.about-light a.about-back-link:active,
+    html body .about-overlay a.about-back:active { opacity: 0.5; }
+    html body a.inner-back .arrow,
+    html body a.about-back-link > span,
+    html body .about-overlay a.about-back .arrow {
+        display: inline-block;
+        font-size: 0;
+        width: 1.625rem;
+        height: 1.625rem;
+        transform: none !important;
+        background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    /* the project's name in the middle of the bar, once its big title is under it */
+    .nav-header .bar-title {
+        display: block;
+        position: absolute;
+        left: 50%;
+        top: 0;
+        max-width: calc(100% - 13rem);
+        line-height: 3.5rem;
+        font-family: var(--font-display);
+        font-size: 1.0625rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #0f0f0f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0;
+        transform: translate(-50%, 6px);
+        transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+        pointer-events: none;
+    }
+    body.is-over-hero .nav-header .bar-title { color: #fff; }
+    body.bar-titled .nav-header .bar-title { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ── About page and overlay: the same bar, on the paper colour ── */
+    body.about-light .nav-header {
+        height: 3.5rem;
+        background: rgba(239, 237, 229, 0.86);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4);
+        backdrop-filter: blur(16px) saturate(1.4);
+        box-shadow: 0 1px 0 rgba(15, 15, 15, 0.08);
+    }
+    .about-overlay.is-open::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3.5rem;
+        z-index: 49;
+        background: rgba(239, 237, 229, 0.86);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4);
+        backdrop-filter: blur(16px) saturate(1.4);
+        box-shadow: 0 1px 0 rgba(15, 15, 15, 0.08);
+        pointer-events: none;
+    }
+}

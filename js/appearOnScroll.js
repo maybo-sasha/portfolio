@@ -104,6 +104,8 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
     // and back in as it arrives, in step with the card (hoverEffect.js uses
     // the same curve for the picture).
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // On a phone each project is a card (style.css, Mobile): its title sits still inside it and the card comes in whole
+    const feed = window.matchMedia('(max-width: 600px)');
 
     const titles = Array.prototype.map.call(params, s => s.querySelector('.project-title'));
     function updateParallax() {
@@ -114,7 +116,7 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
             const prog  = (rect.top + rect.height / 2 - vh / 2) / vh;
             const title = titles[i];
             if (!title) return;
-            title.style.transform = 'translate3d(0,' + (prog * 120).toFixed(1) + 'px,0)';
+            title.style.transform = feed.matches ? '' : 'translate3d(0,' + (prog * 120).toFixed(1) + 'px,0)';
             if (reduceMotion) return;
 
             const t = Math.min(1, Math.max(0, (Math.abs(prog) - 0.1) / 0.7));
@@ -129,7 +131,7 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
 
     // ── Entry animation ────────────────────────────────────────────────
     function animateIn(slide) {
-        const card     = slide.querySelector('.project-card');
+        const card     = slide.querySelector(feed.matches ? '.slide-inner' : '.project-card');
         const title    = slide.querySelector('.project-title');
         const category = slide.querySelector('.project-category');
         const num      = slide.querySelector('.slide-num');
@@ -137,10 +139,11 @@ function appearOnScroll(params, _lastchild, onScrollCallback) {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
         if (card) {
-            tl.fromTo(card,
-                { opacity: 0, y: 80, scale: 0.93 },
-                { opacity: 1, y: 0,  scale: 1, duration: 1.3 }
-            );
+            const to = { opacity: 1, y: 0, scale: 1, duration: 1.3 };
+            // a phone card gives under the finger with the CSS scale property (style.css): GSAP leaves scale: none
+            // inline, so once the card is in, hand its transforms back to the stylesheet
+            if (feed.matches) to.clearProps = 'transform,translate,rotate,scale';
+            tl.fromTo(card, { opacity: 0, y: 80, scale: 0.93 }, to);
         }
         if (title) {
             // Only animate opacity — parallax owns the y position

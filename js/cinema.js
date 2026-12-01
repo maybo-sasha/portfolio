@@ -200,7 +200,8 @@
     // ── One gesture, one slide ─────────────────────────────────────────
     if (!lenis) return;
 
-    const slideTops   = () => slides.map(s => s.getBoundingClientRect().top + window.scrollY);
+    // where each slide is snapped to: on a phone a card sits under the bar (scroll-margin-top, style.css)
+    const slideTops   = () => slides.map(s => s.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(s).scrollMarginTop) || 0));
     const overlayOpen = () => !!document.querySelector('.about-overlay.is-open');
     // transition.js holds the deck while a returning picture shrinks into its card
     const held = () => document.documentElement.classList.contains('deck-held');

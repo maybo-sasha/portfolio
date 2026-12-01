@@ -156,9 +156,11 @@
         document.querySelectorAll('.project-card').forEach(function (card) {
             const href = card.getAttribute('href');
             const v = card.querySelector('video');
-            if (!href || !v || !v.poster) return;
+            // the build moves every poster but the first to data-poster until the card nears (js/lazyVideo.js)
+            const poster = v && (v.poster || (v.dataset.poster ? new URL(v.dataset.poster, location.href).href : ''));
+            if (!href || !poster) return;
             cards[href] = {
-                poster: v.poster,                       // the property, so it is absolute
+                poster: poster,                         // absolute, as the property gives it
                 // which clip the card plays, so a project page can tell whether
                 // its own hero is the same one
                 clip: clipName(v.getAttribute('src') || (v.dataset.playlist || '').split(',')[0]),
@@ -324,7 +326,8 @@
         const card  = href && document.querySelector('.project-card[href="' + href + '"]');
         const slide = card && card.closest('.slide');
         if (!slide) return;
-        const y = Math.round(slide.getBoundingClientRect().top + window.scrollY);
+        // where the deck snaps to it: a phone's card sits under the bar (scroll-margin-top in style.css)
+        const y = Math.round(slide.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(slide).scrollMarginTop) || 0));
         window.scrollTo(0, y);
         if (window.lenisInstance) window.lenisInstance.scrollTo(y, { immediate: true, force: true });
         if (!reduce && !/playground\.html/i.test(href)) landWithPoster(card, shot);

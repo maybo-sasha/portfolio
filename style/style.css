@@ -1083,31 +1083,59 @@ html.deck-held body { pointer-events: none; touch-action: none; }
 
 /* ─── Mobile (≤ 600px) ─────────────────────────────── */
 @media (max-width: 600px) {
-    /* Sasha 12-01: on a phone each project takes the screen. One tall card fills the space between the header (5rem)
-       and a caption line at the foot (category left, number right), inside the header's 5vw gutter. The group sits on
-       the caption, so the card is in the same place on every project as the deck snaps; the height a one-line title
-       doesn't use stays above it. Space under the card: 3.625rem = caption 18px + 12px gap + 1.75rem foot. */
+    /* Sasha 12-01 ("more like an app native website"): the phone home is a feed of cards. Each project is one rounded
+       card: the film on top, then the title, then category and number. The top of the next card shows under it, so it
+       is clear there is more, and the deck still snaps one card per swipe with the card's top just under the 3.5rem bar
+       (style/app.css). Card height = screen - bar - 12px gap - 44px of the next card, capped so the film stays near 2:3. */
     .slide:not(.slide--intro) {
-        flex-direction: column;
-        justify-content: flex-start;
-        height: 100svh;
-        padding: 5rem 5vw 0;
+        height: auto;
+        padding: 0 16px 12px;
         gap: 0;
+        justify-content: flex-start;
+        align-items: stretch;
+        overflow: visible;
+        scroll-margin-top: 3.5rem;
     }
-    .slide:not(.slide--intro) .slide-inner { flex: 1; min-height: 0; justify-content: flex-end; gap: 1rem; padding-bottom: 3.625rem; }
-    .slide .project-title { font-size: clamp(1.75rem, 10.5vw, 3rem); }
-    .slide .project-card { width: 100%; }
-    /* taller than the film: it fills the card like cover (js/hoverEffect.js crops the same window), capped at 2:3.
-       Height = screen - header 5rem - caption zone 3.625rem - gap 1rem - 1.5rem air - a two-line title (2 x 1.05 x its size) */
+    .slide:not(.slide--intro) .slide-inner {
+        position: relative;
+        height: min(calc(100svh - 3.5rem - 12px - 44px), calc(135vw + 7.5rem));
+        gap: 0;
+        justify-content: flex-start;
+        align-items: stretch;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 24px;
+        overflow: hidden;
+        transition: scale 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
+    /* pressed: the card gives a little under the finger, then opens (js/transition.js). The whole card opens it. */
+    .slide:not(.slide--intro):active .slide-inner { scale: 0.97; }
+    /* the link is static so its ::after covers the whole card (.slide-inner), above the title and caption */
+    .slide .project-card { order: -1; flex: 1; min-height: 0; width: 100%; position: static; will-change: auto; }
+    .slide .project-card::after { content: ''; position: absolute; inset: 0; z-index: 4; }
+    /* the film fills the card's top like cover: js/hoverEffect.js crops the same window and rounds the same corners,
+       and js/transition.js zooms from this radius to the full screen and back */
     .project-img-wrap.is-wide {
         width: 100%;
-        height: min(calc(100svh - 11.125rem - min(22.05vw, 6.3rem)), 135vw);
+        height: 100%;
         aspect-ratio: auto;
         max-height: none;
+        border-radius: 24px 24px 0 0;
     }
     .project-img-wrap.is-wide .project-video { object-fit: cover; }
-    .slide .project-category { left: 5vw; right: auto; bottom: 1.75rem; transform: none; text-align: left; white-space: nowrap; }
-    .slide .slide-num { left: auto; right: 5vw; bottom: 1.75rem; transform: none; }
+    .slide .project-title { font-size: 1.75rem; text-align: left; align-self: stretch; margin: 14px 20px 46px; letter-spacing: -0.03em; }
+    .slide .project-category {
+        left: 20px; right: auto; bottom: 20px; transform: none; text-align: left; white-space: nowrap;
+        font-size: 0.75rem; letter-spacing: 0.02em; text-transform: none; color: rgba(255, 255, 255, 0.55);
+    }
+    .slide .slide-num { left: auto; right: 20px; bottom: 20px; transform: none; }
+    /* Room under the last card, so it snaps to the top like the others. A spacer after the deck, not padding on the slide:
+       padding made the last slide's snap area taller than the screen, and then a tap anywhere snapped the deck back to the
+       card before it. main is absolute, so its own padding adds no scroll; 1px over covers the intro's fractional height. */
+    main[data-barba-namespace="home"]::after {
+        content: '';
+        display: block;
+        height: calc(100svh - 3.5rem - 12px - min(calc(100svh - 3.5rem - 12px - 44px), calc(135vw + 7.5rem)) + 1px);
+    }
 
     .hero-desc {
         position: relative;

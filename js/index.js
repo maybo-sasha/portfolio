@@ -327,7 +327,8 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     const back  = window.__returnTo;
     const card  = back && document.querySelector('.project-card[href="' + back.href + '"]');
     const slide = card && card.closest('.slide');
-    const y     = slide ? Math.round(slide.getBoundingClientRect().top + window.scrollY) : 0;
+    // where the deck snaps to it: a phone's card sits under the bar (scroll-margin-top, style.css)
+    const y     = slide ? Math.round(slide.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(slide).scrollMarginTop) || 0)) : 0;
 
     // The card on this slide is about to have its picture shrink into it, so
     // it has to be sitting in its final place rather than easing in.
