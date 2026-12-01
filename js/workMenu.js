@@ -3,7 +3,7 @@
 // on any page that has a .nav-links-inline nav and it wires itself up.
 (function () {
     const PROJECTS = [
-        { name: 'OptiGenie', cat: 'Optimove · AI assistant', href: 'optigenie.html', type: 'video', media: './assets/optigenie/optigenie-hero-m.mp4?v=3cb3f9de7a0c' },
+        { name: 'OptiGenie', cat: 'Optimove · AI assistant', href: 'optigenie.html', type: 'video', media: './assets/optigenie/optigenie-hero-m.mp4?v=d66f11f0529e' },
         { name: 'AI Decisioning Studio', cat: 'Optimove · Current', href: 'ai-decisioning-studio.html', type: 'video', media: './assets/ai-decisioning-studio/ads-walk-m.mp4?v=f538ce59bc7e' },
         { name: 'Streams', cat: 'Optimove · Journey orchestration', href: 'streams.html', type: 'video', media: './assets/streams/streams-walk-m.mp4?v=42d3c05aa52c' },
         { name: 'AI skills for product design', cat: 'Optimove · AI Skills', href: 'ai-champion.html', type: 'video', media: './assets/ai-champion/generate-ds-ui-1440.mp4?v=d5b953b64426' },
