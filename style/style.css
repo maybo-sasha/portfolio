@@ -1713,6 +1713,9 @@ body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15,
 /* the glow sits behind the film, which is right of centre here; the list says where you are, so the rail rests */
 html.home-index .ambient { transform: translateX(15%) scale(1.3); }
 html.home-index:not(.on-intro) .scroll-rail { opacity: 0; visibility: hidden; pointer-events: none !important; }
+/* the index is the work: the header's Work menu (js/workMenu.js) would only repeat it here (Sasha 12-02). The case pages
+   keep it, it is how they reach the other projects; so does the deck (?home=deck). */
+html.home-index .nav-link[data-menu="work"] { display: none !important; }
 .scroll-rail { transition: opacity .4s ease; }
 
 /* review switch between the two homes: localhost only (js/workIndex.js adds it there and nowhere else) */
