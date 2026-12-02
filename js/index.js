@@ -99,8 +99,9 @@ if (mouse) {
 
     // ── Project card hover: large "View" circle that follows the cursor ──
     // (No lock here — the cursor only snaps/locks onto nav elements.)
+    // The work index's project names get it too: they open the project page (Sasha 12-02: "indicator on the pointer that we can click")
     const cursorText = mouse.querySelector('.cursor-text');
-    document.querySelectorAll('.project-card').forEach(card => {
+    document.querySelectorAll('.project-card, .wi-row').forEach(card => {
         card.addEventListener('mouseenter', () => {
             if (cursorText) cursorText.textContent = 'View';
             mouse.classList.add('show-label');
