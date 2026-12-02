@@ -1051,6 +1051,13 @@ main#case#case#case#case .og-main:not(#og_) #ux-wireframes .wireframe-figure .ad
     <link rel="stylesheet" href="./style/voice.css?v=6b3030dba901">
     <script src="./js/appBar.js?v=e3c3e835ae70" defer></script>
     <script src="./js/curveWipe.js?v=f0bd3b37c880"></script>
+<style id="ads-screens-smaller">/* The app's films and stills a bit smaller on desktop (Sasha 12-02: "make them abit smaller"): 85% of the column,
+   same left edge. Six #case so it outranks case-system, which Vite loads after this block */
+@media (min-width: 1280px) {
+  main#case#case#case#case#case#case .og-main figure.story-sketch.story-still,
+  main#case#case#case#case#case#case .og-main figure.ads-closeup.ads-full { width: 85% !important; max-width: 85% !important; justify-self: start !important; margin-left: 0 !important; margin-right: auto !important; }
+}
+</style>
 </head>
 <body>
 
