@@ -185,7 +185,7 @@ function initHoverEffects() {
                     return sBump(c, 0.5 + 0.45*sin(t*0.9 + 0.3), 0.07, 0.055) + sBump(c, 0.5 + 0.45*sin(t*1.3 + 2.1), 0.10, 0.045)
                          + sBump(c, 0.5 + 0.45*sin(t*0.7 + 4.0), 0.05, 0.060) + sBump(c, 0.5 + 0.45*sin(t*1.1 + 5.3), 0.12, 0.035);
                 }
-                float sSwell(float c, float t) { return sin(c*7.0 - t*5.0)*0.045 + sin(c*16.0 + t*3.4 + 1.2)*0.018; }
+                float sSwell(float c, float t) { return sin(c*5.0 - t*3.0)*0.045 + sin(c*11.0 + t*2.2 + 1.2)*0.015; }
 
                 const int TAPS = 24;
 
@@ -211,10 +211,10 @@ function initHoverEffects() {
                         float wAxis = mix(vUv.x, vUv.y, wv), wCross = mix(vUv.y, vUv.x, wv);
                         wAxis = mix(wAxis, 1.0 - wAxis, wf);
                         float wd = wAxis - (uSPos + sWave(wCross, uSTime) + sBulge(wCross, uSTime) + sSwell(wCross, uSTime));
-                        float crest = exp(-wd * wd * 70.0);
-                        float wake = (1.0 - step(0.0, wd)) * exp(wd * 5.0);
-                        float ph = wd * 48.0 + wCross * 6.0 - uSTime * 8.0;
-                        float amp = (crest * 0.014 + wake * 0.008) * uSWaveAmp;
+                        float crest = exp(-wd * wd * 55.0);
+                        float wake = (1.0 - step(0.0, wd)) * exp(wd * 3.5);
+                        float ph = wd * 30.0 + wCross * 4.0 - uSTime * 4.5;   // long, slow waves: smooth, not busy
+                        float amp = (crest * 0.011 + wake * 0.006) * uSWaveAmp;
                         vec2 dirA = mix(vec2(1.0, 0.0), vec2(0.0, 1.0), wv) * mix(1.0, -1.0, wf);
                         vec2 dirC = mix(vec2(0.0, 1.0), vec2(1.0, 0.0), wv);
                         uv += dirA * amp * sin(ph) + dirC * amp * 0.5 * cos(ph * 0.7 + wCross * 10.0);
@@ -411,7 +411,7 @@ function initHoverEffects() {
                 u.uReveal.value = 1;
                 const band = window.Glimm.sweep({
                     rect: () => wrap.getBoundingClientRect(),
-                    ms: 900, outro: 450, axis: 'y', flip: down,
+                    ms: 1150, outro: 650, axis: 'y', flip: down, glitch: 0.5,
                     onFrame: (pos, t, rows) => {
                         staged.forEach(v => { v.uSPos.value = pos; v.uSTime.value = t; });
                         u.uSRow.value.set(rows);

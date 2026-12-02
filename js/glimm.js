@@ -21,7 +21,8 @@
 //     right like About; 'y' runs bottom to top, and flip reverses either (top to bottom). The caller draws its own reveal
 //     from onFrame: pos is the crest along the axis (from -0.25 to 1.25), t the band's clock and rows the 32 tear offsets
 //     across it (from the bottom for 'x', from the left for 'y'), as the shader reads them. swell (default 1) adds a
-//     wave that runs along the crest; onFade reports the band fading out after the crest has left.
+//     wave that runs along the crest; onFade reports the band fading out after the crest has left. A sweep is calmer than
+//     About's reveal (Sasha 12-02, "smoother"): sine pace over 1.15s, tears at half strength every 110ms, 1.5x resolution.
 //     → { crestAt(x) } (ms until the crest reaches x, 0..1 of the box), or false: use your fallback.
 (function () {
     'use strict';
@@ -40,7 +41,7 @@
         'float grey(float t){ return 0.80 + 0.20 * cos(2.0 * PI * t); }',
         'float wave(float c, float t){ return sin(c*6.0 + t*1.3)*0.020 + sin(c*13.0 - t*0.9 + 1.4)*0.012 + sin(c*21.0 + t*1.7 + 2.6)*0.006; }',
         // a sweep's swell: a bigger, quicker wave that runs along the crest (Sasha 12-02: "add some wave effect")
-        'float swell(float c, float t){ return uSwell * (sin(c*7.0 - t*5.0)*0.045 + sin(c*16.0 + t*3.4 + 1.2)*0.018); }',
+        'float swell(float c, float t){ return uSwell * (sin(c*5.0 - t*3.0)*0.045 + sin(c*11.0 + t*2.2 + 1.2)*0.015); }',
         // bubbly: four soft bulges drifting up and down the crest (same constants in JS, for the reveal edge)
         'float bump(float c, float m, float w, float a){ float z = (c - m) / w; return a * exp(-z * z); }',
         'float bulge(float c, float t){',
@@ -76,6 +77,9 @@
         // bubbly: lens bubbles born at the crest that swell and pop
         '  vec2 p = vec2(axis * sa, cross * sc);',
         '  float bub = 0.0, bubHi = 0.0, bubDark = 0.0;',
+        // bubbles sit from 0.07 behind the crest to 0.19 ahead of it: skip their loop everywhere else (most of the frame)
+        '  float d0 = axis - (uPos + wave(cross, uTime) + bulge(cross, uTime) + swell(cross, uTime));',
+        '  if (d0 > -0.1 && d0 < 0.25)',
         '  for (int i = 0; i < 22; i++) {',
         '    float fi = float(i);',
         '    float life = fract(uTime * (0.55 + 0.5 * hash(fi + 3.0)) + hash(fi + 7.0));',
@@ -111,6 +115,7 @@
     // of the screen in 200ms.
     var SWEEP_MS = 1150, OUTRO_MS = 650, START = -0.25, END = 1.25, STEP_MS = 66;
     var easeInOutCubic = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+    var easeInOutSine = function (x) { return -(Math.cos(Math.PI * x) - 1) / 2; };   // a sweep's softer pace
     var wave = function (c, t) { return Math.sin(c * 6 + t * 1.3) * 0.020 + Math.sin(c * 13 - t * 0.9 + 1.4) * 0.012 + Math.sin(c * 21 + t * 1.7 + 2.6) * 0.006; };
     var bump = function (c, m, w, a) { var z = (c - m) / w; return a * Math.exp(-z * z); };
     var bulge = function (c, t) {
@@ -121,7 +126,8 @@
     var gl = null, canvas = null, U = {}, failed = false, t0 = performance.now(), shift = Math.random() * 0.4;
     var run = null, rows = new Float32Array(ROWS), stepN = -1;
     var box = null;   // a sweep's box (sweep()); null = the whole window (reveal())
-    var dirn = { axis: 0, flip: 0, swell: 0 };   // a sweep's axis, direction and swell; reveal() is across, left to right, no swell
+    var dirn = { axis: 0, flip: 0, swell: 0 };
+    var pace = { step: STEP_MS, tear: 1, dpr: 2 };   // a sweep runs calmer (fewer, smaller tears) and at a lighter resolution   // a sweep's axis, direction and swell; reveal() is across, left to right, no swell
 
     function init() {
         if (gl || failed) return !!gl;
@@ -154,16 +160,17 @@
 
     // glitch: every 66ms some rows tear sideways; how many and how far follows g (0 at the ends of the sweep, 1 mid-way)
     function tearRows(now, g) {
-        var n = Math.floor(now / STEP_MS);
+        var n = Math.floor(now / pace.step);
         if (n === stepN) return n;
         stepN = n;
+        g *= pace.tear;
         for (var i = 0; i < ROWS; i++) rows[i] = Math.random() < 0.22 * g ? (Math.random() - 0.5) * 0.08 * g : 0;
         if (g > 0.35 && Math.random() < 0.45) rows[Math.floor(Math.random() * ROWS)] = (Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.06) * g;   // one bigger tear
         return n;
     }
 
     function draw(pos, alpha, t, g, n) {
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var dpr = Math.min(window.devicePixelRatio || 1, pace.dpr);
         var bw = box ? box.width : innerWidth, bh = box ? box.height : innerHeight;
         var w = Math.max(1, Math.round(bw * dpr)), h = Math.max(1, Math.round(bh * dpr));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
@@ -203,9 +210,10 @@
     }
 
     // when the opening crest reaches x (0..1 of the width), in ms from the start of the sweep
-    function crestAt(x, ms) {
+    function crestAt(x, ms, ease) {
+        ease = ease || easeInOutCubic;
         var lo = 0, hi = 1;
-        for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (START + (END - START) * easeInOutCubic(m) < x) lo = m; else hi = m; }
+        for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (START + (END - START) * ease(m) < x) lo = m; else hi = m; }
         return lo * (ms || SWEEP_MS);
     }
 
@@ -221,18 +229,20 @@
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
         if (typeof opts.rect !== 'function' || !init()) return false;
         if (run) finish(run);
-        var ms = opts.ms || 900, outroMs = opts.outro || 450;
+        var ms = opts.ms || 1150, outroMs = opts.outro || 650;
+        var ease = opts.ease === 'cubic' ? easeInOutCubic : easeInOutSine;
         var x = { el: null, mode: 'sweep', onDone: opts.onDone, onSwept: opts.onSwept, swept: false, done: false, raf: 0 };
         run = x;
         rows.fill(0); stepN = -1;
         dirn = { axis: opts.axis === 'y' ? 1 : 0, flip: opts.flip ? 1 : 0, swell: opts.swell == null ? 1 : opts.swell };
+        pace = { step: 110, tear: opts.glitch == null ? 0.5 : opts.glitch, dpr: 1.5 };
         box = opts.rect(); place();
         canvas.style.display = 'block';
         var a0 = performance.now();
         var frame = function (now) {
             if (x.done) return;
             box = opts.rect(); place();
-            var k = Math.min(1, (now - a0) / ms), pos = START + (END - START) * easeInOutCubic(k), t = (now - t0) / 1000;
+            var k = Math.min(1, (now - a0) / ms), pos = START + (END - START) * ease(k), t = (now - t0) / 1000;
             var g = Math.sin(Math.PI * k), n = tearRows(now, g);
             draw(pos, 1, t, g, n);
             if (opts.onFrame) opts.onFrame(pos, t, rows);
@@ -252,7 +262,7 @@
             x.raf = requestAnimationFrame(outro);
         };
         x.raf = requestAnimationFrame(frame);
-        return { crestAt: function (cx) { return crestAt(cx, ms); } };
+        return { crestAt: function (cx) { return crestAt(cx, ms, ease); } };
     }
 
     function reveal(el, mode, opts) {
@@ -264,7 +274,7 @@
         var open = mode !== 'close';
         var x = { el: el, mode: open ? 'open' : 'close', onDone: opts.onDone, done: false, raf: 0 };
         run = x;
-        box = null; place(); dirn = { axis: 0, flip: 0, swell: 0 };
+        box = null; place(); dirn = { axis: 0, flip: 0, swell: 0 }; pace = { step: STEP_MS, tear: 1, dpr: 2 };
         var from = open ? START : END, to = open ? END : START;
         rows.fill(0); stepN = -1;
         canvas.style.display = 'block';

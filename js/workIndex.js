@@ -114,6 +114,13 @@
 
     // the band switches the caption itself (decode); a fade under it would only blur the letters
     if (window.Glimm && window.Glimm.sweep && !reduce) section.querySelector('.wi-caps').classList.add('decodes');
+    // glimm.js loads after this file: once it has, the band's shader is compiled ahead of time, so the first switch does
+    // not stall a frame building it
+    window.addEventListener('load', () => {
+        if (reduce || !window.Glimm || !window.Glimm.supported) return;
+        section.querySelector('.wi-caps').classList.add('decodes');
+        (window.requestIdleCallback || setTimeout)(() => window.Glimm.supported());
+    }, { once: true });
 
     let restTimer;
     function go(i, dir) {
