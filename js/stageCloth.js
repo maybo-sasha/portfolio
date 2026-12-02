@@ -4,8 +4,8 @@
 // The same grid as js/aboutTexture.js (springs to rest, ties to its neighbours, damping), laid over the stage. The
 // pointer pushes it aside like a lens and its movement leaves a wake that travels through the grid as a wave. The grid
 // moves the picture: hoverEffect.js reads the offsets as a small texture and shifts the film by them, so the lens
-// magnifies what is under the hand. The grid's dots show only where the cloth is stirred, so the film is clean at rest.
-// A new project coming on sends one ripple across the film from the side the names are on (workIndex.js calls pulse).
+// magnifies what is under the hand. No dots and no ripple on a switch (Sasha 12-02: "no need dots on hover"; a switch
+// runs the About band instead, js/glimm.js sweep).
 //
 // Runs only while the cloth is moving; reduced motion gets no cloth. Only on the index (html.home-index).
 (function () {
@@ -20,18 +20,10 @@
     // more damping keep the lens close to the hand and settle in about 0.2s; the wake still sends a short wave.
     const K = 0.12, C = 0.12, DAMP = 0.8, PUSH = 2.6, WAKE = 0.12;
     const MAX = 48;                                   // px of offset the texture can carry each way
-    const PULSE = 13;                                // the ripple a new project sends
 
-    const canvas = document.createElement('canvas');
-    canvas.className = 'stage-cloth';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.visibility = 'hidden';
-    document.body.appendChild(canvas);
-    const ctx = canvas.getContext('2d');
-
-    let W = 0, H = 0, cols = 0, rows = 0, R = 0, gap = 0, dpr = 1;
+    let W = 0, H = 0, cols = 0, rows = 0, R = 0;
     let px, py, dx, dy, vx, vy;
-    const cloth = window.__stageCloth = { cols: 0, rows: 0, data: null, version: 0, max: MAX, w: 1, h: 1, pulse };
+    const cloth = window.__stageCloth = { cols: 0, rows: 0, data: null, version: 0, max: MAX, w: 1, h: 1 };
 
     function build() {
         const r = stage.getBoundingClientRect();
@@ -39,7 +31,6 @@
         W = r.width; H = r.height;
         cols = Math.max(12, Math.round(W / 40)) + 1;
         rows = Math.max(7, Math.round((cols - 1) * H / W)) + 1;
-        gap = W / (cols - 1);
         R = W * 0.24;                                  // the pointer's reach: about the share of the screen it has on About
         const n = cols * rows;
         px = new Float32Array(n); py = new Float32Array(n);
@@ -95,39 +86,6 @@
         return energy / n;
     }
 
-    // Dots only where the cloth is stirred or under the hand; at rest the film is clean.
-    function draw(rect) {
-        const w = Math.round(rect.width + 2 * gap), h = Math.round(rect.height + 2 * gap);
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-            canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-        }
-        canvas.style.transform = 'translate(' + (rect.left - gap) + 'px,' + (rect.top - gap) + 'px)';
-        canvas.style.visibility = 'visible';
-        ctx.setTransform(dpr, 0, 0, dpr, gap * dpr, gap * dpr);
-        ctx.clearRect(-gap, -gap, w, h);
-        const R2 = R * R;
-        for (let q = 0; q < cols * rows; q++) {
-            const x = px[q] + dx[q], y = py[q] + dy[q];
-            const stir = Math.min(1, (Math.abs(dx[q]) + Math.abs(dy[q])) / 14);
-            let a = 0.34 * stir;
-            if (near) { const rx = x - mx, ry = y - my, d2 = rx * rx + ry * ry; if (d2 < R2) a += 0.14 * (1 - Math.sqrt(d2) / R); }
-            if (a < 0.015) continue;
-            ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.42, a).toFixed(3) + ')';
-            const s = 1.5 + 0.8 * stir;
-            ctx.fillRect(x - s / 2, y - s / 2, s, s);
-        }
-    }
-
-    // At rest the dot layer is switched off, not only emptied: a blended layer over the film costs the compositor a pass
-    // every frame the film plays.
-    function clear() {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        canvas.style.visibility = 'hidden';
-    }
-
     const blocked = () => !!document.querySelector('.about-overlay.is-open, .zoom-overlay') || root.classList.contains('deck-held');
 
     let running = false;
@@ -136,33 +94,19 @@
         if (blocked() || rect.bottom < 0 || rect.top > window.innerHeight) {
             // out of sight or under a transition: let it go at rest
             dx.fill(0); dy.fill(0); vx.fill(0); vy.fill(0); near = false;
-            encode(); clear(); running = false; return;
+            encode(); running = false; return;
         }
         if (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1) build();
         if (near && now - lastMove > 120) { mvx = 0; mvy = 0; }
         const e = step();
-        encode(); draw(rect);
+        encode();
         if (!near && e < 0.002) {
             dx.fill(0); dy.fill(0); vx.fill(0); vy.fill(0);
-            encode(); clear(); running = false; return;
+            encode(); running = false; return;
         }
         requestAnimationFrame(frame);
     }
     function wake() { if (!running && W) { running = true; requestAnimationFrame(frame); } }
-
-    // A ripple from a point on the stage (stage px), outward: the push of one strong frame of the lens.
-    function pulse(x, y) {
-        if (!W || blocked()) return;
-        const reach = R * 2.4, R2 = reach * reach;
-        for (let k = 0; k < cols * rows; k++) {
-            const rx = px[k] - x, ry = py[k] - y, d2 = rx * rx + ry * ry;
-            if (d2 >= R2) continue;
-            const d = Math.sqrt(d2) || 1, f = 1 - d / reach;
-            vx[k] += (rx / d) * f * f * PULSE;
-            vy[k] += (ry / d) * f * f * PULSE;
-        }
-        wake();
-    }
 
     build();
     if (window.ResizeObserver) new ResizeObserver(() => { build(); }).observe(stage);

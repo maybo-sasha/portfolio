@@ -135,6 +135,11 @@ function initHoverEffects() {
                 tWarp:        { value: warpRest }, // the cloth's offsets (stageCloth.js), on a shared stage only
                 uWarpOn:      { value: wrap.dataset.staged ? 1.0 : 0.0 },
                 uWarpMax:     { value: new THREE.Vector2(0, 0) }, // the most a texel can shift, as a share of the card
+                // a project switch on a shared stage (js/glimm.js sweep): the card shows left of the band's crest
+                uSweep:       { value: 0.0 },
+                uSPos:        { value: -0.25 },
+                uSTime:       { value: 0.0 },
+                uSRow:        { value: new Float32Array(32) },
             },
             transparent: true,
             vertexShader: `
@@ -159,7 +164,19 @@ function initHoverEffects() {
                 uniform sampler2D tWarp;
                 uniform float uWarpOn;
                 uniform vec2 uWarpMax;
+                uniform float uSweep;
+                uniform float uSPos;
+                uniform float uSTime;
+                uniform float uSRow[32];
                 varying vec2 vUv;
+
+                // the Glimm band's edge (js/glimm.js, same constants), so the card shows exactly where the band has passed
+                float sWave(float c, float t) { return sin(c*6.0 + t*1.3)*0.020 + sin(c*13.0 - t*0.9 + 1.4)*0.012 + sin(c*21.0 + t*1.7 + 2.6)*0.006; }
+                float sBump(float c, float m, float w, float a) { float z = (c - m) / w; return a * exp(-z * z); }
+                float sBulge(float c, float t) {
+                    return sBump(c, 0.5 + 0.45*sin(t*0.9 + 0.3), 0.07, 0.055) + sBump(c, 0.5 + 0.45*sin(t*1.3 + 2.1), 0.10, 0.045)
+                         + sBump(c, 0.5 + 0.45*sin(t*0.7 + 4.0), 0.05, 0.060) + sBump(c, 0.5 + 0.45*sin(t*1.1 + 5.3), 0.12, 0.035);
+                }
 
                 const int TAPS = 24;
 
@@ -216,6 +233,12 @@ function initHoverEffects() {
                     // uDir =-1: top-to-bottom (scroll up),   flip the UV
                     float uvY = uDir > 0.0 ? vUv.y : 1.0 - vUv.y;
                     float mask = step(uvY, rev);
+                    if (uSweep > 0.5) {
+                        int row = int(floor(clamp(vUv.y, 0.0, 0.9999) * 32.0));
+                        float tear = 0.0;
+                        for (int i = 0; i < 32; i++) { if (i == row) tear = uSRow[i]; }
+                        mask = step(vUv.x, uSPos + sWave(vUv.y, uSTime) + sBulge(vUv.y, uSTime) + tear);
+                    }
 
                     // Rounded top corners, as the card's border-radius draws them (the bottom joins the title panel).
                     // The distance to the nearest point of the inset top edge, less the radius: inside the card < 0.
@@ -326,23 +349,45 @@ function initHoverEffects() {
     // the list is travelling (dir 1 = from the bottom, -1 = from the top); once it covers the stage, the cards under
     // it are put out. A film that has no frame yet waits for one, and the card that was on stays until then.
     let stageOrder = 0;
+    // A project switch runs the About transition inside the stage (Sasha 12-02: "this cool particle data effect like in
+    // the about page transition"): the Glimm band sweeps across the film and the new project shows behind its crest,
+    // torn rows and all. Without the band (no WebGL there, reduced motion) or before the film has a frame, the card
+    // wipes in as before. Returns the band, whose crestAt() the caption's decode follows, or null.
     window.__stageFx = {
         show(wrap, dir) {
             const item = items.find(it => it.wrap === wrap);
-            if (!item) return;
+            if (!item) return null;
+            const u = item.mat.uniforms;
             const under = items.filter(it => it.staged && it !== item);
             under.forEach(it => { it.pendingReveal = false; });
             item.mesh.renderOrder = ++stageOrder;
-            gsap.killTweensOf(item.mat.uniforms.uReveal);
-            item.mat.uniforms.uDir.value = dir < 0 ? -1.0 : 1.0;
-            item.mat.uniforms.uReveal.value = 0;
-            item.onShown = () => under.forEach(it => {
+            gsap.killTweensOf(u.uReveal);
+            const putOut = () => under.forEach(it => {
                 if (it.mesh.renderOrder > item.mesh.renderOrder) return;   // a later card is already on its way over this one
                 gsap.killTweensOf(it.mat.uniforms.uReveal);
                 it.mat.uniforms.uReveal.value = 0;
+                it.mat.uniforms.uSweep.value = 0;
             });
+
+            if (item.loaded && window.Glimm && window.Glimm.sweep) {
+                u.uSweep.value = 1; u.uSPos.value = -0.25; u.uSRow.value.fill(0);
+                u.uReveal.value = 1;
+                const band = window.Glimm.sweep({
+                    rect: () => wrap.getBoundingClientRect(),
+                    ms: 900, outro: 450,
+                    onFrame: (pos, t, rows) => { u.uSPos.value = pos; u.uSTime.value = t; u.uSRow.value.set(rows); },
+                    onSwept: () => { u.uSweep.value = 0; putOut(); },
+                });
+                if (band) return band;
+                u.uSweep.value = 0;
+            }
+
+            u.uDir.value = dir < 0 ? -1.0 : 1.0;
+            u.uReveal.value = 0;
+            item.onShown = putOut;
             if (item.loaded) playReveal(item);
             else item.pendingReveal = true;
+            return null;
         },
     };
 

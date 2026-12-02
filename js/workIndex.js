@@ -112,6 +112,9 @@
         if (v) v.addEventListener('play', () => { if (i !== active && v !== leaving) v.pause(); });
     });
 
+    // the band switches the caption itself (decode); a fade under it would only blur the letters
+    if (window.Glimm && window.Glimm.sweep && !reduce) section.querySelector('.wi-caps').classList.add('decodes');
+
     let restTimer;
     function go(i, dir) {
         if (i === active || i < 0 || i >= cards.length) return false;
@@ -124,11 +127,14 @@
         // the film that leaves keeps moving until the next one has wiped over it
         leaving = videos[from];
         play(videos[i]);
-        if (window.__stageFx) window.__stageFx.show(wraps[i], dir);
-        // the new film ripples in from the side the names are on, level with the name that called it (stageCloth.js)
-        if (window.__stageCloth && window.__stageCloth.pulse) {
-            const s = stage.getBoundingClientRect(), n = rows[i].getBoundingClientRect();
-            window.__stageCloth.pulse(0, Math.max(0, Math.min(s.height, n.top + n.height / 2 - s.top)));
+        const band = window.__stageFx ? window.__stageFx.show(wraps[i], dir) : null;
+        // with the band, the caption decodes as About's type does: each letter scrambles until the crest has passed
+        // above it, then locks (js/decode.js). The caption sits under the film, so the film's crest times it.
+        if (band && window.Decode && caps[i]) {
+            const r = stage.getBoundingClientRect();
+            window.Decode.play(caps[i].querySelectorAll('.wi-line, .wi-fact, .wi-open'), {
+                at: xw => band.crestAt((xw * window.innerWidth - r.left) / r.width),
+            });
         }
         clearTimeout(restTimer);
         restTimer = setTimeout(() => {
@@ -150,7 +156,7 @@
     rows.forEach((row, i) => {
         let intent;
         // a short wait, so a pointer crossing the list on its way somewhere else does not flip through the films
-        row.addEventListener('mouseenter', () => { clearTimeout(intent); intent = setTimeout(() => go(i), 70); });
+        row.addEventListener('mouseenter', () => { clearTimeout(intent); intent = setTimeout(() => go(i), 110); });
         row.addEventListener('mouseleave', () => clearTimeout(intent));
         row.addEventListener('focus', () => go(i));
         row.addEventListener('click', e => {

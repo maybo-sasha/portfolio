@@ -15,6 +15,11 @@
 //
 //   Glimm.reveal(overlay, 'open' | 'close', { onDone, rise: elements })
 //     → true if it ran; false means "use your fallback" (no WebGL, reduced motion). Callers keep their old circle.
+//   Glimm.sweep({ rect: () => DOMRect, ms, outro, onFrame(pos, t, rows), onSwept, onDone })
+//     the same band, inside one box (the home's work index switches projects with it, 2026-12-02). The caller draws its
+//     own reveal from onFrame: pos is the crest (0..1 across the box, from -0.25 to 1.25), t the band's clock and rows
+//     the 32 tear offsets, bottom row first, as the shader reads them; wave() and bulge() are the edge's shape.
+//     → { crestAt(x) } (ms until the crest reaches x, 0..1 of the box), or false: use your fallback.
 (function () {
     'use strict';
     if (window.Glimm) return;
@@ -105,6 +110,7 @@
 
     var gl = null, canvas = null, U = {}, failed = false, t0 = performance.now(), shift = Math.random() * 0.4;
     var run = null, rows = new Float32Array(ROWS), stepN = -1;
+    var box = null;   // a sweep's box (sweep()); null = the whole window (reveal())
 
     function init() {
         if (gl || failed) return !!gl;
@@ -147,7 +153,8 @@
 
     function draw(pos, alpha, t, g, n) {
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
+        var bw = box ? box.width : innerWidth, bh = box ? box.height : innerHeight;
+        var w = Math.max(1, Math.round(bw * dpr)), h = Math.max(1, Math.round(bh * dpr));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         var p = (pos - START) / (END - START);
@@ -175,7 +182,8 @@
     function finish(x) {
         if (!x || x.done) return;
         x.done = true; cancelAnimationFrame(x.raf);
-        x.el.style.clipPath = x.mode === 'open' ? 'none' : EMPTY;
+        if (x.el) x.el.style.clipPath = x.mode === 'open' ? 'none' : EMPTY;
+        if (!x.el && !x.swept && x.onSwept) { x.swept = true; x.onSwept(); }   // a sweep cut short still lands
         if (gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
         if (canvas) canvas.style.display = 'none';
         if (run === x) run = null;
@@ -183,10 +191,54 @@
     }
 
     // when the opening crest reaches x (0..1 of the width), in ms from the start of the sweep
-    function crestAt(x) {
+    function crestAt(x, ms) {
         var lo = 0, hi = 1;
         for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (START + (END - START) * easeInOutCubic(m) < x) lo = m; else hi = m; }
-        return lo * SWEEP_MS;
+        return lo * (ms || SWEEP_MS);
+    }
+
+    // the canvas over the box (or the whole window)
+    function place() {
+        var st = canvas.style;
+        if (!box) { st.left = '0px'; st.top = '0px'; st.width = '100%'; st.height = '100%'; return; }
+        st.left = box.left + 'px'; st.top = box.top + 'px'; st.width = box.width + 'px'; st.height = box.height + 'px';
+    }
+
+    function sweep(opts) {
+        opts = opts || {};
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+        if (typeof opts.rect !== 'function' || !init()) return false;
+        if (run) finish(run);
+        var ms = opts.ms || 900, outroMs = opts.outro || 450;
+        var x = { el: null, mode: 'sweep', onDone: opts.onDone, onSwept: opts.onSwept, swept: false, done: false, raf: 0 };
+        run = x;
+        rows.fill(0); stepN = -1;
+        box = opts.rect(); place();
+        canvas.style.display = 'block';
+        var a0 = performance.now();
+        var frame = function (now) {
+            if (x.done) return;
+            box = opts.rect(); place();
+            var k = Math.min(1, (now - a0) / ms), pos = START + (END - START) * easeInOutCubic(k), t = (now - t0) / 1000;
+            var g = Math.sin(Math.PI * k), n = tearRows(now, g);
+            draw(pos, 1, t, g, n);
+            if (opts.onFrame) opts.onFrame(pos, t, rows);
+            if (k < 1) { x.raf = requestAnimationFrame(frame); return; }
+            rows.fill(0);
+            if (opts.onFrame) opts.onFrame(END, t, rows);
+            if (!x.swept) { x.swept = true; if (x.onSwept) x.onSwept(); }
+            var b0 = performance.now();
+            var outro = function (m) {
+                if (x.done) return;
+                box = opts.rect(); place();
+                var q = Math.min(1, (m - b0) / outroMs);
+                draw(END, 1 - easeInOutCubic(q), (m - t0) / 1000, 0, stepN);
+                if (q < 1) x.raf = requestAnimationFrame(outro); else finish(x);
+            };
+            x.raf = requestAnimationFrame(outro);
+        };
+        x.raf = requestAnimationFrame(frame);
+        return { crestAt: function (cx) { return crestAt(cx, ms); } };
     }
 
     function reveal(el, mode, opts) {
@@ -198,6 +250,7 @@
         var open = mode !== 'close';
         var x = { el: el, mode: open ? 'open' : 'close', onDone: opts.onDone, done: false, raf: 0 };
         run = x;
+        box = null; place();
         var from = open ? START : END, to = open ? END : START;
         rows.fill(0); stepN = -1;
         canvas.style.display = 'block';
@@ -231,5 +284,5 @@
         return true;
     }
 
-    window.Glimm = { reveal: reveal, supported: function () { return init(); } };
+    window.Glimm = { reveal: reveal, sweep: sweep, supported: function () { return init(); } };
 })();

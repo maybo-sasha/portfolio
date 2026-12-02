@@ -1705,9 +1705,8 @@ body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15,
     .wi-cap, .wi-cap.is-on { transition: none; transform: none; }
 }
 
-/* the cloth's dots over the film (js/stageCloth.js): white, told apart from the film by difference, so they read dark on
-   the light screens and light on the dark ones */
-.stage-cloth { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; mix-blend-mode: difference; }
+/* with the About band (js/glimm.js sweep) the caption switches at once and decodes (js/decode.js); a fade would blur it */
+.wi-caps.decodes .wi-cap, .wi-caps.decodes .wi-cap.is-on { transition: none; transform: none; }
 
 /* the glow sits behind the film, which is right of centre here; the list says where you are, so the rail rests */
 html.home-index .ambient { transform: translateX(15%) scale(1.3); }
