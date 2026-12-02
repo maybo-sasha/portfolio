@@ -128,13 +128,12 @@
         leaving = videos[from];
         play(videos[i]);
         const band = window.__stageFx ? window.__stageFx.show(wraps[i], dir) : null;
-        // with the band, the caption decodes as About's type does: each letter scrambles until the crest has passed
-        // above it, then locks (js/decode.js). The caption sits under the film, so the film's crest times it.
+        // with the band, the caption decodes as About's type does: each letter scrambles, then locks left to right
+        // (js/decode.js). The caption sits under the film, so it locks as the crest passes the film's bottom edge: early
+        // when the band rises from the bottom, late when it comes down from the top.
         if (band && window.Decode && caps[i]) {
-            const r = stage.getBoundingClientRect();
-            window.Decode.play(caps[i].querySelectorAll('.wi-line, .wi-fact, .wi-open'), {
-                at: xw => band.crestAt((xw * window.innerWidth - r.left) / r.width),
-            });
+            const when = band.crestAt(dir < 0 ? 1 : 0);
+            window.Decode.play(caps[i].querySelectorAll('.wi-line, .wi-fact, .wi-open'), { at: () => when });
         }
         clearTimeout(restTimer);
         restTimer = setTimeout(() => {

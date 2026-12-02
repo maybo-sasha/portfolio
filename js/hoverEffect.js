@@ -140,6 +140,8 @@ function initHoverEffects() {
                 uSPos:        { value: -0.25 },
                 uSTime:       { value: 0.0 },
                 uSRow:        { value: new Float32Array(32) },
+                uSAxis:       { value: 0.0 },  // 0 across, 1 up (glimm.js)
+                uSFlip:       { value: 0.0 },  // 1 = the other way: top down
             },
             transparent: true,
             vertexShader: `
@@ -168,6 +170,8 @@ function initHoverEffects() {
                 uniform float uSPos;
                 uniform float uSTime;
                 uniform float uSRow[32];
+                uniform float uSAxis;
+                uniform float uSFlip;
                 varying vec2 vUv;
 
                 // the Glimm band's edge (js/glimm.js, same constants), so the card shows exactly where the band has passed
@@ -234,10 +238,13 @@ function initHoverEffects() {
                     float uvY = uDir > 0.0 ? vUv.y : 1.0 - vUv.y;
                     float mask = step(uvY, rev);
                     if (uSweep > 0.5) {
-                        int row = int(floor(clamp(vUv.y, 0.0, 0.9999) * 32.0));
+                        float vert = step(0.5, uSAxis);
+                        float sAxis = mix(vUv.x, vUv.y, vert), sCross = mix(vUv.y, vUv.x, vert);
+                        sAxis = mix(sAxis, 1.0 - sAxis, step(0.5, uSFlip));
+                        int row = int(floor(clamp(sCross, 0.0, 0.9999) * 32.0));
                         float tear = 0.0;
                         for (int i = 0; i < 32; i++) { if (i == row) tear = uSRow[i]; }
-                        mask = step(vUv.x, uSPos + sWave(vUv.y, uSTime) + sBulge(vUv.y, uSTime) + tear);
+                        mask = step(sAxis, uSPos + sWave(sCross, uSTime) + sBulge(sCross, uSTime) + tear);
                     }
 
                     // Rounded top corners, as the card's border-radius draws them (the bottom joins the title panel).
@@ -350,8 +357,9 @@ function initHoverEffects() {
     // it are put out. A film that has no frame yet waits for one, and the card that was on stays until then.
     let stageOrder = 0;
     // A project switch runs the About transition inside the stage (Sasha 12-02: "this cool particle data effect like in
-    // the about page transition"): the Glimm band sweeps across the film and the new project shows behind its crest,
-    // torn rows and all. Without the band (no WebGL there, reduced motion) or before the film has a frame, the card
+    // the about page transition"): the Glimm band sweeps over the film and the new project shows behind its crest, torn
+    // rows and all. It travels the way the list does ("from the top or bottom, depends on the project's placement"): a
+    // project lower in the list rises in from the bottom, a higher one comes down from the top. Without the band (no WebGL there, reduced motion) or before the film has a frame, the card
     // wipes in as before. Returns the band, whose crestAt() the caption's decode follows, or null.
     window.__stageFx = {
         show(wrap, dir) {
@@ -370,11 +378,13 @@ function initHoverEffects() {
             });
 
             if (item.loaded && window.Glimm && window.Glimm.sweep) {
+                const down = dir < 0;                     // to a project above: the band comes down from the top
                 u.uSweep.value = 1; u.uSPos.value = -0.25; u.uSRow.value.fill(0);
+                u.uSAxis.value = 1; u.uSFlip.value = down ? 1 : 0;
                 u.uReveal.value = 1;
                 const band = window.Glimm.sweep({
                     rect: () => wrap.getBoundingClientRect(),
-                    ms: 900, outro: 450,
+                    ms: 900, outro: 450, axis: 'y', flip: down,
                     onFrame: (pos, t, rows) => { u.uSPos.value = pos; u.uSTime.value = t; u.uSRow.value.set(rows); },
                     onSwept: () => { u.uSweep.value = 0; putOut(); },
                 });

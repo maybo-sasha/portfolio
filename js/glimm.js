@@ -15,10 +15,11 @@
 //
 //   Glimm.reveal(overlay, 'open' | 'close', { onDone, rise: elements })
 //     → true if it ran; false means "use your fallback" (no WebGL, reduced motion). Callers keep their old circle.
-//   Glimm.sweep({ rect: () => DOMRect, ms, outro, onFrame(pos, t, rows), onSwept, onDone })
-//     the same band, inside one box (the home's work index switches projects with it, 2026-12-02). The caller draws its
-//     own reveal from onFrame: pos is the crest (0..1 across the box, from -0.25 to 1.25), t the band's clock and rows
-//     the 32 tear offsets, bottom row first, as the shader reads them; wave() and bulge() are the edge's shape.
+//   Glimm.sweep({ rect: () => DOMRect, ms, outro, axis: 'x' | 'y', flip, onFrame(pos, t, rows), onSwept, onDone })
+//     the same band, inside one box (the home's work index switches projects with it, 2026-12-02). axis 'x' runs left to
+//     right like About; 'y' runs bottom to top, and flip reverses either (top to bottom). The caller draws its own reveal
+//     from onFrame: pos is the crest along the axis (from -0.25 to 1.25), t the band's clock and rows the 32 tear offsets
+//     across it (from the bottom for 'x', from the left for 'y'), as the shader reads them.
 //     → { crestAt(x) } (ms until the crest reaches x, 0..1 of the box), or false: use your fallback.
 (function () {
     'use strict';
@@ -30,6 +31,7 @@
         'precision highp float;',
         'uniform vec2 uRes; uniform float uTime; uniform float uPos; uniform float uAlpha; uniform float uFade;',
         'uniform float uGlitch; uniform float uStep; uniform float uShift; uniform float uRow[' + ROWS + '];',
+        'uniform float uAxis; uniform float uFlip;',   // the sweep's axis (0 across, 1 up) and direction (1 = reversed)
         '#define PI 3.14159265359',
         'float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }',
         'float grey(float t){ return 0.80 + 0.20 * cos(2.0 * PI * t); }',
@@ -42,7 +44,10 @@
         'void main(){',
         '  vec2 uv = gl_FragCoord.xy / uRes;',
         '  float aspect = uRes.x / uRes.y;',
-        '  float axis = uv.x, cross = uv.y;',
+        '  float vert = step(0.5, uAxis);',
+        '  float axis = mix(uv.x, uv.y, vert), cross = mix(uv.y, uv.x, vert);',
+        '  axis = mix(axis, 1.0 - axis, step(0.5, uFlip));',
+        '  float sa = mix(aspect, 1.0, vert), sc = mix(1.0, aspect, vert);',   // bubbles stay round: both in heights
         '  int row = int(floor(clamp(cross, 0.0, 0.9999) * ' + ROWS + '.0));',
         '  float tear = 0.0;',
         '  for (int i = 0; i < ' + ROWS + '; i++) { if (i == row) tear = uRow[i]; }',
@@ -54,7 +59,7 @@
         '  float trail = pow(clamp(0.5 - d * 1.3, 0.0, 1.0), 2.5) * 0.16;',
         '  float vfade = smoothstep(0.0, 0.015, cross) * smoothstep(1.0, 0.985, cross);',
         // futuristic: scanlines across the band, a laser line on the edge, a faint grid in the wash
-        '  float scan = 0.86 + 0.14 * step(0.5, fract(gl_FragCoord.y / 3.0));',
+        '  float scan = 0.86 + 0.14 * step(0.5, fract(mix(gl_FragCoord.y, gl_FragCoord.x, vert) / 3.0));',
         '  float laser = exp(-d * d * 9000.0);',
         '  vec2 g = abs(fract(gl_FragCoord.xy / 28.0) - 0.5);',
         '  float grid = (1.0 - smoothstep(0.0, 0.035, min(g.x, g.y))) * smoothstep(0.0, -0.08, d) * smoothstep(-0.6, -0.1, d) * 0.10;',
@@ -64,14 +69,14 @@
         '    blocks = step(0.72, h) * smoothstep(0.22, 0.0, abs(d + 0.04)) * 0.55; }',
         '  float flick = 0.94 + 0.06 * hash(uStep * 1.7);',
         // bubbly: lens bubbles born at the crest that swell and pop
-        '  vec2 p = vec2(axis * aspect, cross);',
+        '  vec2 p = vec2(axis * sa, cross * sc);',
         '  float bub = 0.0, bubHi = 0.0, bubDark = 0.0;',
         '  for (int i = 0; i < 22; i++) {',
         '    float fi = float(i);',
         '    float life = fract(uTime * (0.55 + 0.5 * hash(fi + 3.0)) + hash(fi + 7.0));',
         '    float cy = hash(fi + 1.0);',
         '    float bxp = uPos + wave(cy, uTime) + bulge(cy, uTime) + (hash(fi + 5.0) * 0.10 - 0.02) + life * 0.06;',
-        '    vec2 c = vec2(bxp * aspect, cy + life * 0.03);',
+        '    vec2 c = vec2(bxp * sa, (cy + life * 0.03) * sc);',
         '    float r = (0.012 + 0.036 * hash(fi + 9.0)) * (0.35 + 0.65 * life);',
         '    float dist = length(p - c);',
         '    float fade = pow(1.0 - life, 1.4) * smoothstep(0.0, 0.12, life);',
@@ -111,6 +116,7 @@
     var gl = null, canvas = null, U = {}, failed = false, t0 = performance.now(), shift = Math.random() * 0.4;
     var run = null, rows = new Float32Array(ROWS), stepN = -1;
     var box = null;   // a sweep's box (sweep()); null = the whole window (reveal())
+    var dirn = { axis: 0, flip: 0 };   // a sweep's axis and direction; reveal() is always across, left to right
 
     function init() {
         if (gl || failed) return !!gl;
@@ -129,7 +135,7 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
             var a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-            ['uRes', 'uTime', 'uPos', 'uAlpha', 'uFade', 'uGlitch', 'uStep', 'uShift'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+            ['uRes', 'uTime', 'uPos', 'uAlpha', 'uFade', 'uGlitch', 'uStep', 'uShift', 'uAxis', 'uFlip'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
             U.uRow = gl.getUniformLocation(prog, 'uRow');
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             document.body.appendChild(canvas);
@@ -161,6 +167,7 @@
         gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uPos, pos); gl.uniform1f(U.uAlpha, alpha);
         gl.uniform1f(U.uFade, 0.25 + 0.75 * Math.min(1, 4 * p * (1 - p) * 1.5)); gl.uniform1f(U.uGlitch, g);
         gl.uniform1f(U.uStep, n % 997); gl.uniform1f(U.uShift, shift); gl.uniform1fv(U.uRow, rows);
+        gl.uniform1f(U.uAxis, dirn.axis); gl.uniform1f(U.uFlip, dirn.flip);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
@@ -213,6 +220,7 @@
         var x = { el: null, mode: 'sweep', onDone: opts.onDone, onSwept: opts.onSwept, swept: false, done: false, raf: 0 };
         run = x;
         rows.fill(0); stepN = -1;
+        dirn = { axis: opts.axis === 'y' ? 1 : 0, flip: opts.flip ? 1 : 0 };
         box = opts.rect(); place();
         canvas.style.display = 'block';
         var a0 = performance.now();
@@ -250,7 +258,7 @@
         var open = mode !== 'close';
         var x = { el: el, mode: open ? 'open' : 'close', onDone: opts.onDone, done: false, raf: 0 };
         run = x;
-        box = null; place();
+        box = null; place(); dirn = { axis: 0, flip: 0 };
         var from = open ? START : END, to = open ? END : START;
         rows.fill(0); stepN = -1;
         canvas.style.display = 'block';
