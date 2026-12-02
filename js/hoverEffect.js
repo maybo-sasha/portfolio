@@ -142,6 +142,8 @@ function initHoverEffects() {
                 uSRow:        { value: new Float32Array(32) },
                 uSAxis:       { value: 0.0 },  // 0 across, 1 up (glimm.js)
                 uSFlip:       { value: 0.0 },  // 1 = the other way: top down
+                uSWaveOn:     { value: 0.0 },  // every film on the stage ripples where the band passes
+                uSWaveAmp:    { value: 0.0 },  // 1 while the band sweeps, easing to 0 as it fades
             },
             transparent: true,
             vertexShader: `
@@ -172,6 +174,8 @@ function initHoverEffects() {
                 uniform float uSRow[32];
                 uniform float uSAxis;
                 uniform float uSFlip;
+                uniform float uSWaveOn;
+                uniform float uSWaveAmp;
                 varying vec2 vUv;
 
                 // the Glimm band's edge (js/glimm.js, same constants), so the card shows exactly where the band has passed
@@ -181,6 +185,7 @@ function initHoverEffects() {
                     return sBump(c, 0.5 + 0.45*sin(t*0.9 + 0.3), 0.07, 0.055) + sBump(c, 0.5 + 0.45*sin(t*1.3 + 2.1), 0.10, 0.045)
                          + sBump(c, 0.5 + 0.45*sin(t*0.7 + 4.0), 0.05, 0.060) + sBump(c, 0.5 + 0.45*sin(t*1.1 + 5.3), 0.12, 0.035);
                 }
+                float sSwell(float c, float t) { return sin(c*7.0 - t*5.0)*0.045 + sin(c*16.0 + t*3.4 + 1.2)*0.018; }
 
                 const int TAPS = 24;
 
@@ -196,6 +201,23 @@ function initHoverEffects() {
                     if (uWarpOn > 0.5) {
                         vec2 w = (texture2D(tWarp, vUv).rg * 255.0 - 128.0) / 127.0;
                         uv -= vec2(w.x * uWarpMax.x, -w.y * uWarpMax.y);
+                        uv = clamp(uv, 0.002, 0.998);
+                    }
+
+                    // The band's wave (Sasha 12-02: "add some wave effect"): where the crest passes, the picture ripples
+                    // in waves that run parallel to it, and a wake of smaller ripples trails behind it and settles.
+                    if (uSWaveOn > 0.5) {
+                        float wv = step(0.5, uSAxis), wf = step(0.5, uSFlip);
+                        float wAxis = mix(vUv.x, vUv.y, wv), wCross = mix(vUv.y, vUv.x, wv);
+                        wAxis = mix(wAxis, 1.0 - wAxis, wf);
+                        float wd = wAxis - (uSPos + sWave(wCross, uSTime) + sBulge(wCross, uSTime) + sSwell(wCross, uSTime));
+                        float crest = exp(-wd * wd * 70.0);
+                        float wake = (1.0 - step(0.0, wd)) * exp(wd * 5.0);
+                        float ph = wd * 48.0 + wCross * 6.0 - uSTime * 8.0;
+                        float amp = (crest * 0.014 + wake * 0.008) * uSWaveAmp;
+                        vec2 dirA = mix(vec2(1.0, 0.0), vec2(0.0, 1.0), wv) * mix(1.0, -1.0, wf);
+                        vec2 dirC = mix(vec2(0.0, 1.0), vec2(1.0, 0.0), wv);
+                        uv += dirA * amp * sin(ph) + dirC * amp * 0.5 * cos(ph * 0.7 + wCross * 10.0);
                         uv = clamp(uv, 0.002, 0.998);
                     }
 
@@ -244,7 +266,7 @@ function initHoverEffects() {
                         int row = int(floor(clamp(sCross, 0.0, 0.9999) * 32.0));
                         float tear = 0.0;
                         for (int i = 0; i < 32; i++) { if (i == row) tear = uSRow[i]; }
-                        mask = step(sAxis, uSPos + sWave(sCross, uSTime) + sBulge(sCross, uSTime) + tear);
+                        mask = step(sAxis, uSPos + sWave(sCross, uSTime) + sBulge(sCross, uSTime) + sSwell(sCross, uSTime) + tear);
                     }
 
                     // Rounded top corners, as the card's border-radius draws them (the bottom joins the title panel).
@@ -355,7 +377,7 @@ function initHoverEffects() {
     // The work index keeps its cards in one place. The card coming on is drawn above the rest and wipes in the way
     // the list is travelling (dir 1 = from the bottom, -1 = from the top); once it covers the stage, the cards under
     // it are put out. A film that has no frame yet waits for one, and the card that was on stays until then.
-    let stageOrder = 0;
+    let stageOrder = 0, sweepToken = 0;
     // A project switch runs the About transition inside the stage (Sasha 12-02: "this cool particle data effect like in
     // the about page transition"): the Glimm band sweeps over the film and the new project shows behind its crest, torn
     // rows and all. It travels the way the list does ("from the top or bottom, depends on the project's placement"): a
@@ -379,17 +401,29 @@ function initHoverEffects() {
 
             if (item.loaded && window.Glimm && window.Glimm.sweep) {
                 const down = dir < 0;                     // to a project above: the band comes down from the top
-                u.uSweep.value = 1; u.uSPos.value = -0.25; u.uSRow.value.fill(0);
-                u.uSAxis.value = 1; u.uSFlip.value = down ? 1 : 0;
+                const staged = items.filter(it => it.staged).map(it => it.mat.uniforms);
+                const token = ++sweepToken;
+                staged.forEach(v => {
+                    v.uSPos.value = -0.25; v.uSAxis.value = 1; v.uSFlip.value = down ? 1 : 0;
+                    v.uSWaveOn.value = 1; v.uSWaveAmp.value = 1;
+                });
+                u.uSweep.value = 1; u.uSRow.value.fill(0);
                 u.uReveal.value = 1;
                 const band = window.Glimm.sweep({
                     rect: () => wrap.getBoundingClientRect(),
                     ms: 900, outro: 450, axis: 'y', flip: down,
-                    onFrame: (pos, t, rows) => { u.uSPos.value = pos; u.uSTime.value = t; u.uSRow.value.set(rows); },
+                    onFrame: (pos, t, rows) => {
+                        staged.forEach(v => { v.uSPos.value = pos; v.uSTime.value = t; });
+                        u.uSRow.value.set(rows);
+                    },
                     onSwept: () => { u.uSweep.value = 0; putOut(); },
+                    onFade: (a, t) => staged.forEach(v => { v.uSWaveAmp.value = a; v.uSTime.value = t; }),
+                    // a later switch may already have taken over the wave; only the latest one puts it out
+                    onDone: () => { if (token === sweepToken) staged.forEach(v => { v.uSWaveOn.value = 0; v.uSWaveAmp.value = 0; }); },
                 });
                 if (band) return band;
                 u.uSweep.value = 0;
+                staged.forEach(v => { v.uSWaveOn.value = 0; });
             }
 
             u.uDir.value = dir < 0 ? -1.0 : 1.0;

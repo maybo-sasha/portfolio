@@ -15,11 +15,13 @@
 //
 //   Glimm.reveal(overlay, 'open' | 'close', { onDone, rise: elements })
 //     → true if it ran; false means "use your fallback" (no WebGL, reduced motion). Callers keep their old circle.
-//   Glimm.sweep({ rect: () => DOMRect, ms, outro, axis: 'x' | 'y', flip, onFrame(pos, t, rows), onSwept, onDone })
+//   Glimm.sweep({ rect: () => DOMRect, ms, outro, axis: 'x' | 'y', flip, swell, onFrame(pos, t, rows), onSwept,
+//                 onFade(alpha, t), onDone })
 //     the same band, inside one box (the home's work index switches projects with it, 2026-12-02). axis 'x' runs left to
 //     right like About; 'y' runs bottom to top, and flip reverses either (top to bottom). The caller draws its own reveal
 //     from onFrame: pos is the crest along the axis (from -0.25 to 1.25), t the band's clock and rows the 32 tear offsets
-//     across it (from the bottom for 'x', from the left for 'y'), as the shader reads them.
+//     across it (from the bottom for 'x', from the left for 'y'), as the shader reads them. swell (default 1) adds a
+//     wave that runs along the crest; onFade reports the band fading out after the crest has left.
 //     → { crestAt(x) } (ms until the crest reaches x, 0..1 of the box), or false: use your fallback.
 (function () {
     'use strict';
@@ -32,10 +34,13 @@
         'uniform vec2 uRes; uniform float uTime; uniform float uPos; uniform float uAlpha; uniform float uFade;',
         'uniform float uGlitch; uniform float uStep; uniform float uShift; uniform float uRow[' + ROWS + '];',
         'uniform float uAxis; uniform float uFlip;',   // the sweep's axis (0 across, 1 up) and direction (1 = reversed)
+        'uniform float uSwell;',                        // a sweep's travelling wave along the crest (0 for About's reveal)
         '#define PI 3.14159265359',
         'float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }',
         'float grey(float t){ return 0.80 + 0.20 * cos(2.0 * PI * t); }',
         'float wave(float c, float t){ return sin(c*6.0 + t*1.3)*0.020 + sin(c*13.0 - t*0.9 + 1.4)*0.012 + sin(c*21.0 + t*1.7 + 2.6)*0.006; }',
+        // a sweep's swell: a bigger, quicker wave that runs along the crest (Sasha 12-02: "add some wave effect")
+        'float swell(float c, float t){ return uSwell * (sin(c*7.0 - t*5.0)*0.045 + sin(c*16.0 + t*3.4 + 1.2)*0.018); }',
         // bubbly: four soft bulges drifting up and down the crest (same constants in JS, for the reveal edge)
         'float bump(float c, float m, float w, float a){ float z = (c - m) / w; return a * exp(-z * z); }',
         'float bulge(float c, float t){',
@@ -51,7 +56,7 @@
         '  int row = int(floor(clamp(cross, 0.0, 0.9999) * ' + ROWS + '.0));',
         '  float tear = 0.0;',
         '  for (int i = 0; i < ' + ROWS + '; i++) { if (i == row) tear = uRow[i]; }',
-        '  float edge = uPos + wave(cross, uTime) + bulge(cross, uTime) + tear;',
+        '  float edge = uPos + wave(cross, uTime) + bulge(cross, uTime) + swell(cross, uTime) + tear;',
         '  float d = axis - edge;',                                            // < 0 behind the crest (revealed)
         '  float band = exp(-d * d * 14.0);',
         '  float slope = -2.0 * d * 14.0 * band;',
@@ -75,7 +80,7 @@
         '    float fi = float(i);',
         '    float life = fract(uTime * (0.55 + 0.5 * hash(fi + 3.0)) + hash(fi + 7.0));',
         '    float cy = hash(fi + 1.0);',
-        '    float bxp = uPos + wave(cy, uTime) + bulge(cy, uTime) + (hash(fi + 5.0) * 0.10 - 0.02) + life * 0.06;',
+        '    float bxp = uPos + wave(cy, uTime) + bulge(cy, uTime) + swell(cy, uTime) + (hash(fi + 5.0) * 0.10 - 0.02) + life * 0.06;',
         '    vec2 c = vec2(bxp * sa, (cy + life * 0.03) * sc);',
         '    float r = (0.012 + 0.036 * hash(fi + 9.0)) * (0.35 + 0.65 * life);',
         '    float dist = length(p - c);',
@@ -116,7 +121,7 @@
     var gl = null, canvas = null, U = {}, failed = false, t0 = performance.now(), shift = Math.random() * 0.4;
     var run = null, rows = new Float32Array(ROWS), stepN = -1;
     var box = null;   // a sweep's box (sweep()); null = the whole window (reveal())
-    var dirn = { axis: 0, flip: 0 };   // a sweep's axis and direction; reveal() is always across, left to right
+    var dirn = { axis: 0, flip: 0, swell: 0 };   // a sweep's axis, direction and swell; reveal() is across, left to right, no swell
 
     function init() {
         if (gl || failed) return !!gl;
@@ -135,7 +140,7 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
             var a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-            ['uRes', 'uTime', 'uPos', 'uAlpha', 'uFade', 'uGlitch', 'uStep', 'uShift', 'uAxis', 'uFlip'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+            ['uRes', 'uTime', 'uPos', 'uAlpha', 'uFade', 'uGlitch', 'uStep', 'uShift', 'uAxis', 'uFlip', 'uSwell'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
             U.uRow = gl.getUniformLocation(prog, 'uRow');
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             document.body.appendChild(canvas);
@@ -167,7 +172,7 @@
         gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uPos, pos); gl.uniform1f(U.uAlpha, alpha);
         gl.uniform1f(U.uFade, 0.25 + 0.75 * Math.min(1, 4 * p * (1 - p) * 1.5)); gl.uniform1f(U.uGlitch, g);
         gl.uniform1f(U.uStep, n % 997); gl.uniform1f(U.uShift, shift); gl.uniform1fv(U.uRow, rows);
-        gl.uniform1f(U.uAxis, dirn.axis); gl.uniform1f(U.uFlip, dirn.flip);
+        gl.uniform1f(U.uAxis, dirn.axis); gl.uniform1f(U.uFlip, dirn.flip); gl.uniform1f(U.uSwell, dirn.swell);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
@@ -220,7 +225,7 @@
         var x = { el: null, mode: 'sweep', onDone: opts.onDone, onSwept: opts.onSwept, swept: false, done: false, raf: 0 };
         run = x;
         rows.fill(0); stepN = -1;
-        dirn = { axis: opts.axis === 'y' ? 1 : 0, flip: opts.flip ? 1 : 0 };
+        dirn = { axis: opts.axis === 'y' ? 1 : 0, flip: opts.flip ? 1 : 0, swell: opts.swell == null ? 1 : opts.swell };
         box = opts.rect(); place();
         canvas.style.display = 'block';
         var a0 = performance.now();
@@ -241,6 +246,7 @@
                 box = opts.rect(); place();
                 var q = Math.min(1, (m - b0) / outroMs);
                 draw(END, 1 - easeInOutCubic(q), (m - t0) / 1000, 0, stepN);
+                if (opts.onFade) opts.onFade(1 - easeInOutCubic(q), (m - t0) / 1000);
                 if (q < 1) x.raf = requestAnimationFrame(outro); else finish(x);
             };
             x.raf = requestAnimationFrame(outro);
@@ -258,7 +264,7 @@
         var open = mode !== 'close';
         var x = { el: el, mode: open ? 'open' : 'close', onDone: opts.onDone, done: false, raf: 0 };
         run = x;
-        box = null; place(); dirn = { axis: 0, flip: 0 };
+        box = null; place(); dirn = { axis: 0, flip: 0, swell: 0 };
         var from = open ? START : END, to = open ? END : START;
         rows.fill(0); stepN = -1;
         canvas.style.display = 'block';

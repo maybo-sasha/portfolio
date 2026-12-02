@@ -1635,7 +1635,7 @@ body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15,
     display: block; padding: 0; text-align: left;
     --b: clamp(15px, min(1.05vw, 1.95vh), 22px);
     --gap: calc(var(--b) * 1.2);
-    --cap: calc(var(--b) * 3.2);                       /* two lines of the line */
+    --cap: calc(var(--b) * 2.8);                       /* two lines of the line */
     --W: min(53.8vw, calc((100vh - 5rem - var(--cap) - var(--gap) - var(--b) * 5) * 16 / 9));
     --H: calc(var(--W) * 9 / 16);
     --top: calc(5rem + (100vh - 5rem - var(--H) - var(--gap) - var(--cap)) / 2);
@@ -1673,7 +1673,9 @@ body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15,
 .wi-stage .project-card.is-on { visibility: visible; pointer-events: auto; }
 .wi-stage .project-img-wrap.is-wide { width: 100%; height: 100%; aspect-ratio: auto; }
 
-/* the caption: what it is on the left, the role and the way in on the right; both keep their place from project to project */
+/* the caption: what it is on the left, the role and the way in on the right; both keep their place from project to project.
+   Minimal (Sasha 12-02: "change the size of the font and the colour, minimal and modern"): the line is a quiet sentence in
+   soft grey; the role and the link are small letterspaced caps, the same voice as the kinds in the list. */
 .wi-caps { position: relative; height: var(--cap); margin-top: var(--gap); }
 .wi-cap { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--b) * 17.5);
     column-gap: calc(var(--b) * 2); align-items: start;
@@ -1682,14 +1684,14 @@ body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15,
     transition: opacity .4s cubic-bezier(.05,.7,.1,1) .14s, transform .5s cubic-bezier(.05,.7,.1,1) .14s, visibility 0s; }
 .wi-cap p { margin: 0; }
 .wi-what { display: flex; flex-direction: column; gap: calc(var(--b) * 0.5); }
-.wi-side-col { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--b) * 0.5); }
+.wi-side-col { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--b) * 0.7); padding-top: calc(var(--b) * 0.2); }
 .wi-kicker { font-size: calc(var(--b) / 1.618); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.4; color: rgba(255, 255, 255, 0.4); }
-.wi-line { font-size: var(--b); font-weight: 500; letter-spacing: -0.005em; line-height: 1.45; color: rgba(255, 255, 255, 0.86); max-width: 42ch; }
-.wi-fact { font-size: calc(var(--b) * 0.88); line-height: 1.45; color: rgba(255, 255, 255, 0.5); }
-.wi-open { font-size: calc(var(--b) * 0.88); font-weight: 500; line-height: 1.45; color: #fff; text-decoration: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.25); padding-bottom: 1px; transition: border-color .25s ease; }
-.wi-open span { display: inline-block; transition: transform .35s cubic-bezier(.05,.7,.1,1); }
-.wi-open:hover, .wi-open:focus-visible { border-color: #fff; }
+.wi-line { font-size: max(13px, calc(var(--b) * 0.8)); font-weight: 400; letter-spacing: 0; line-height: 1.55; color: rgba(255, 255, 255, 0.58); max-width: 46ch; }
+.wi-fact, .wi-open { font-size: max(10px, calc(var(--b) / 1.618)); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.5; }
+.wi-fact { color: rgba(255, 255, 255, 0.5); }   /* 0.5: ~4.6:1 on the page at this size */
+.wi-open { color: rgba(255, 255, 255, 0.88); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.2); padding-bottom: 3px; transition: color .25s ease, border-color .25s ease; }
+.wi-open span { display: inline-block; letter-spacing: 0; transition: transform .35s cubic-bezier(.05,.7,.1,1); }
+.wi-open:hover, .wi-open:focus-visible { color: #fff; border-color: rgba(255, 255, 255, 0.7); }
 .wi-open:hover span, .wi-open:focus-visible span { transform: translateX(3px); }
 
 /* arriving: the dividers are already there; the names and the caption rise into them once, top to bottom, as the
