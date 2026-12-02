@@ -41,6 +41,21 @@
         } catch (error) {}
     </script>
 <script data-goatcounter="https://maybosasha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+    <!-- Work index or deck (review switch, 2026-12-02). On a desktop with a mouse the four project slides become one
+         screen (js/workIndex.js); ?home=deck shows the deck again, ?home=index the index, kept for the session. -->
+    <script>
+        (function () {
+            var mode = 'index';
+            try {
+                var asked = new URLSearchParams(location.search).get('home');
+                if (asked === 'deck' || asked === 'index') sessionStorage.setItem('homeMode', asked);
+                mode = sessionStorage.getItem('homeMode') || mode;
+            } catch (error) {}
+            if (mode === 'index' && window.matchMedia && matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)').matches) {
+                document.documentElement.classList.add('home-index');
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="./style/voice.css?v=6b3030dba901">
     <script src="./js/appBar.js?v=e3c3e835ae70" defer></script>
     <script src="./js/aboutCount.js?v=bd189ab61e6d" defer></script>
@@ -194,6 +209,42 @@
                 </div>
             </section>
 
+            <!-- Work index (2026-12-02): the four projects on one screen, for a desktop with a mouse. The names are the
+                 index, on the logo's edge; the stage starts on the screen's 0.382 line and stops at the header's margin,
+                 and shows the active project's film; its line and role sit under it. Each row names the
+                 project's kind, so it is not repeated under the film. js/workIndex.js moves the four cards
+                 above into .wi-stage and takes their slides out; on phones, tablets and touch it takes this section out
+                 instead. Each line is the headline of that project's own page, each role its page's Role. -->
+            <section class="slide slide--work" id="work" data-ambient="#6b4ef5" aria-label="Selected work" hidden>
+                <ol class="wi-list">
+                    <li><a class="wi-row" href="optigenie.html"><span class="wi-num">01</span><span class="wi-name">OptiGenie</span><span class="wi-cat">AI assistant</span></a></li>
+                    <li><a class="wi-row" href="ai-decisioning-studio.html"><span class="wi-num">02</span><span class="wi-name">AI Decisioning Studio</span><span class="wi-cat">AI Decisioning</span></a></li>
+                    <li><a class="wi-row" href="streams.html"><span class="wi-num">03</span><span class="wi-name">Streams</span><span class="wi-cat">Orchestration</span></a></li>
+                    <li><a class="wi-row" href="ai-champion.html"><span class="wi-num">04</span><span class="wi-name">AI skills for product design</span><span class="wi-cat">AI skills</span></a></li>
+                </ol>
+                <div class="wi-side">
+                    <div class="wi-stage"></div>
+                    <div class="wi-caps">
+                        <div class="wi-cap" data-for="optigenie.html">
+                            <div class="wi-what"><p class="wi-line">Optimove’s mobile app, built around its AI.</p></div>
+                            <div class="wi-side-col"><p class="wi-fact">Senior Product Designer, design lead</p><a class="wi-open" href="optigenie.html" aria-label="View the OptiGenie case study">View case study <span aria-hidden="true">→</span></a></div>
+                        </div>
+                        <div class="wi-cap" data-for="ai-decisioning-studio.html">
+                            <div class="wi-what"><p class="wi-line">AI decides for every customer. Marketers see why.</p></div>
+                            <div class="wi-side-col"><p class="wi-fact">Senior Product Designer</p><a class="wi-open" href="ai-decisioning-studio.html" aria-label="View the AI Decisioning Studio case study">View case study <span aria-hidden="true">→</span></a></div>
+                        </div>
+                        <div class="wi-cap" data-for="streams.html">
+                            <div class="wi-what"><p class="wi-line">AI builds the journey. Marketers stay in control.</p></div>
+                            <div class="wi-side-col"><p class="wi-fact">Senior Product Designer</p><a class="wi-open" href="streams.html" aria-label="View the Streams case study">View case study <span aria-hidden="true">→</span></a></div>
+                        </div>
+                        <div class="wi-cap" data-for="ai-champion.html">
+                            <div class="wi-what"><p class="wi-line">The tools changed. The job didn’t: know the user, prove the decision, check every state.</p></div>
+                            <div class="wi-side-col"><p class="wi-fact">AI Dedicated Team · Product</p><a class="wi-open" href="ai-champion.html" aria-label="View the AI skills for product design case study">View case study <span aria-hidden="true">→</span></a></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -272,9 +323,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
 
     <!-- App scripts -->
+    <!-- before the deck's scripts: it decides which slides exist -->
+    <script src="./js/workIndex.js?v=de8eedb891ad"></script>
+    <script src="./js/stageCloth.js?v=a853a7054eac"></script>
     <script src="./js/particales.js"></script>
     <script src="./js/appearOnScroll.js?v=141ede4c6120"></script>
-    <script src="./js/hoverEffect.js?v=3c8f65b55617"></script>
+    <script src="./js/hoverEffect.js?v=262da19f6870"></script>
     <script src="./js/index.js?v=ffe7e6ae26e1"></script>
     <script src="./js/cinema.js?v=563bba4dba5a"></script>
 
@@ -291,7 +345,9 @@
         (function () {
             var root = document.documentElement;
             function mark(i) { root.classList.toggle('on-intro', i <= 0); }
-            mark(0);
+            // the slide in frame right now: coming back from a project the deck has already been put on that project's
+            // slide by the time this runs, and its slidechange has been and gone (the name stayed hidden until the next one)
+            mark(Array.prototype.indexOf.call(document.querySelectorAll('.slide'), document.querySelector('.slide.is-active')));
             window.addEventListener('slidechange', function (e) { if (e.detail && e.detail.index >= 0) mark(e.detail.index); });
         })();
     </script>

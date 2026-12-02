@@ -1622,3 +1622,103 @@ body:has(.about-overlay.is-open) .cursor {
 }
 body.about-light:not(:has(.nav-bar.is-open)) .cursor.has-ripple,
 body:has(.about-overlay.is-open) .cursor.has-ripple { background-color: rgba(15, 15, 15, .04) !important; }
+
+/* ── Home: the work index (2026-12-02, branch feat/projects-showcase) ─────────────────────────────────────────────
+   On a desktop with a mouse the four project slides are one screen (js/workIndex.js, html.home-index). It continues the
+   intro's golden grid: the film starts on the screen's 0.382 line and stops at the header's right margin; the names sit
+   in the 0.382 part on the logo's edge, their first cap on the film's top edge. The film and its caption are centred as
+   one group between the header and the bottom. Quiet type (Sasha 12-02: "more elegant and smaller"): names at about
+   2vw in solid grey, the one that is on in white; the caption is one row at body size under the film.
+   Everything here is under .slide--work, which only exists in that layout; phones, tablets and touch keep the deck. */
+.slide.slide--work[hidden] { display: none; }
+.slide.slide--work {
+    display: block; padding: 0; text-align: left;
+    --b: clamp(15px, min(1.05vw, 1.95vh), 22px);
+    --gap: calc(var(--b) * 1.2);
+    --cap: calc(var(--b) * 3.2);                       /* two lines of the line */
+    --W: min(53.8vw, calc((100vh - 5rem - var(--cap) - var(--gap) - var(--b) * 5) * 16 / 9));
+    --H: calc(var(--W) * 9 / 16);
+    --top: calc(5rem + (100vh - 5rem - var(--H) - var(--gap) - var(--cap)) / 2);
+    --F: clamp(1.375rem, 2vw, 2.75rem);
+}
+/* the 0.382 line of the intro carries on down the film's left edge */
+.slide--work::before { content: ''; position: absolute; top: 0; bottom: 0; left: 38.2vw; width: 1px; background: rgba(255, 255, 255, 0.07); pointer-events: none; }
+
+/* The list is an index (Sasha 12-02: "dividers, more padding"): its top line sits on the film's top edge and its bottom
+   line on the film's bottom edge, and the four rows share that height, so the padding comes from the grid. Each row:
+   number, name, and the project's kind under the name, so the four compare at a glance and the name keeps the full
+   width (beside it, the kind broke "AI Decisioning Studio" onto two lines on every laptop). The whole row is the link. */
+.wi-list { position: absolute; left: 8vw; top: var(--top); height: var(--H); width: calc(38.2vw - 8vw - var(--b) * 2.618);
+    margin: 0; padding: 0; list-style: none; display: grid; grid-template-rows: repeat(4, 1fr); z-index: 3;
+    border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.wi-list li { margin: 0; padding: 0; display: flex; min-height: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.wi-row { flex: 1; display: grid; grid-template-columns: calc(var(--b) * 2.618) minmax(0, 1fr); column-gap: var(--b); row-gap: calc(var(--b) * 0.5);
+    align-content: center; align-items: baseline; color: #fff; text-decoration: none; outline: none; }
+.wi-num { grid-column: 1; grid-row: 1; } .wi-name { grid-column: 2; grid-row: 1; } .wi-cat { grid-column: 2; grid-row: 2; }
+.wi-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: max(10px, calc(var(--b) / 1.618)); letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.3); transition: color .3s ease; }
+.wi-name { position: relative; display: block; font-size: var(--F); font-weight: 600; letter-spacing: -0.025em; line-height: 1.12;
+    color: rgba(255, 255, 255, 0.3); text-wrap: balance; transition: color .3s ease; }
+.wi-fill { position: absolute; top: 0; left: 0; width: 100%; height: 130%; color: #fff;
+    clip-path: inset(0 0 100% 0); pointer-events: none; text-wrap: balance; }
+.wi-cat { font-size: calc(var(--b) / 1.618); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap;
+    color: rgba(255, 255, 255, 0.28); transition: color .3s ease; }
+.wi-row:hover .wi-name, .wi-row:focus-visible .wi-name { color: rgba(255, 255, 255, 0.55); }
+.wi-row.is-on .wi-num, .wi-row:focus-visible .wi-num { color: rgba(255, 255, 255, 0.85); }
+.wi-row.is-on .wi-cat { color: rgba(255, 255, 255, 0.6); }
+
+.wi-side { position: absolute; left: 38.2vw; top: var(--top); width: var(--W); z-index: 2; }
+.wi-stage { position: relative; width: 100%; height: var(--H); }
+.wi-stage .project-card { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.wi-stage .project-card.is-on { visibility: visible; pointer-events: auto; }
+.wi-stage .project-img-wrap.is-wide { width: 100%; height: 100%; aspect-ratio: auto; }
+
+/* the caption: what it is on the left, the role and the way in on the right; both keep their place from project to project */
+.wi-caps { position: relative; height: var(--cap); margin-top: var(--gap); }
+.wi-cap { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--b) * 17.5);
+    column-gap: calc(var(--b) * 2); align-items: start;
+    opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease, visibility 0s .18s; }
+.wi-cap.is-on { opacity: 1; visibility: visible; transform: none;
+    transition: opacity .4s cubic-bezier(.05,.7,.1,1) .14s, transform .5s cubic-bezier(.05,.7,.1,1) .14s, visibility 0s; }
+.wi-cap p { margin: 0; }
+.wi-what { display: flex; flex-direction: column; gap: calc(var(--b) * 0.5); }
+.wi-side-col { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--b) * 0.5); }
+.wi-kicker { font-size: calc(var(--b) / 1.618); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.4; color: rgba(255, 255, 255, 0.4); }
+.wi-line { font-size: var(--b); font-weight: 500; letter-spacing: -0.005em; line-height: 1.45; color: rgba(255, 255, 255, 0.86); max-width: 42ch; }
+.wi-fact { font-size: calc(var(--b) * 0.88); line-height: 1.45; color: rgba(255, 255, 255, 0.5); }
+.wi-open { font-size: calc(var(--b) * 0.88); font-weight: 500; line-height: 1.45; color: #fff; text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25); padding-bottom: 1px; transition: border-color .25s ease; }
+.wi-open span { display: inline-block; transition: transform .35s cubic-bezier(.05,.7,.1,1); }
+.wi-open:hover, .wi-open:focus-visible { border-color: #fff; }
+.wi-open:hover span, .wi-open:focus-visible span { transform: translateX(3px); }
+
+/* arriving: the dividers are already there; the names and the caption rise into them once, top to bottom, as the
+   intro's blocks do */
+.slide--work:not(.is-in) :is(.wi-row, .wi-caps) { opacity: 0; transform: translateY(32px); }
+.slide--work.is-in :is(.wi-row, .wi-caps) { animation: intro-rise .9s cubic-bezier(.05,.7,.1,1) var(--d, 0s) both; }
+.slide--work li:nth-child(1) .wi-row { --d: .10s; } .slide--work li:nth-child(2) .wi-row { --d: .16s; }
+.slide--work li:nth-child(3) .wi-row { --d: .22s; } .slide--work li:nth-child(4) .wi-row { --d: .28s; }
+.slide--work .wi-caps { --d: .36s; }
+.slide--work.is-still :is(.wi-row, .wi-caps) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .slide--work :is(.wi-row, .wi-caps) { animation: none !important; opacity: 1 !important; transform: none !important; }
+    .wi-cap, .wi-cap.is-on { transition: none; transform: none; }
+}
+
+/* the cloth's dots over the film (js/stageCloth.js): white, told apart from the film by difference, so they read dark on
+   the light screens and light on the dark ones */
+.stage-cloth { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; mix-blend-mode: difference; }
+
+/* the glow sits behind the film, which is right of centre here; the list says where you are, so the rail rests */
+html.home-index .ambient { transform: translateX(15%) scale(1.3); }
+html.home-index:not(.on-intro) .scroll-rail { opacity: 0; visibility: hidden; pointer-events: none !important; }
+.scroll-rail { transition: opacity .4s ease; }
+
+/* review switch between the two homes: localhost only (js/workIndex.js adds it there and nowhere else) */
+.home-switch { position: fixed; left: 1.2rem; bottom: 1.2rem; z-index: 25; display: flex; align-items: center; gap: .15rem; padding: .3rem .3rem .3rem .8rem;
+    border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; background: rgba(20, 20, 22, 0.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    font-family: var(--font-display); font-size: .6rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); }
+.home-switch span { margin-right: .5rem; }
+.home-switch a { padding: .42rem .7rem; border-radius: 999px; color: rgba(255, 255, 255, 0.72); text-decoration: none; }
+.home-switch a[aria-current] { background: #fff; color: #0a0a0a; }
+@media (max-width: 900px) { .home-switch { display: none; } }

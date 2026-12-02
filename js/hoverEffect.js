@@ -86,6 +86,27 @@ function initHoverEffects() {
     const CROP_NONE   = new THREE.Vector4(0, 0, 1, 1);
     const CROP_BOTTOM = new THREE.Vector4(0.5 - 0.5 / 1.1, 0.5 - 0.5 / 1.1 - 0.036, 1 / 1.1, 1 / 1.1);
 
+    // The cloth on a shared stage (js/stageCloth.js): its grid's offsets, one texel per dot, read by every staged film.
+    // At rest every texel is 128, no offset; until the cloth exists a single resting texel stands in.
+    const warpRest = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
+    warpRest.needsUpdate = true;
+    let warpTex = warpRest, warpData = null, warpVersion = -1;
+    function syncWarp() {
+        const cloth = window.__stageCloth;
+        if (!cloth || !cloth.data) return;
+        if (cloth.data !== warpData) {
+            if (warpTex !== warpRest) warpTex.dispose();
+            warpData = cloth.data;
+            warpTex = new THREE.DataTexture(warpData, cloth.cols, cloth.rows, THREE.RGBAFormat);
+            warpTex.minFilter = THREE.LinearFilter;
+            warpTex.magFilter = THREE.LinearFilter;
+            warpVersion = -1;
+            items.forEach(it => { if (it.staged) it.mat.uniforms.tWarp.value = warpTex; });
+        }
+        if (cloth.version !== warpVersion) { warpVersion = cloth.version; warpTex.needsUpdate = true; }
+        items.forEach(it => { if (it.staged) it.mat.uniforms.uWarpMax.value.set(cloth.max / cloth.w, cloth.max / cloth.h); });
+    }
+
     // ── Per-card image planes ───────────────────────────────────────────
     // Each uses a ShaderMaterial with uReveal for the bottom-to-top mask animation.
     const items = [];
@@ -111,6 +132,9 @@ function initHoverEffects() {
                 uCrop:        { value: (mediaEl.dataset.crop === 'bottom' ? CROP_BOTTOM : CROP_NONE).clone() },
                 uSize:        { value: new THREE.Vector2(1, 1) }, // the card in device pixels
                 uRadius:      { value: 0.0 }, // its top corners' radius in device pixels (the phone feed card), 0 = square
+                tWarp:        { value: warpRest }, // the cloth's offsets (stageCloth.js), on a shared stage only
+                uWarpOn:      { value: wrap.dataset.staged ? 1.0 : 0.0 },
+                uWarpMax:     { value: new THREE.Vector2(0, 0) }, // the most a texel can shift, as a share of the card
             },
             transparent: true,
             vertexShader: `
@@ -132,6 +156,9 @@ function initHoverEffects() {
                 uniform vec4 uCrop;
                 uniform vec2 uSize;
                 uniform float uRadius;
+                uniform sampler2D tWarp;
+                uniform float uWarpOn;
+                uniform vec2 uWarpMax;
                 varying vec2 vUv;
 
                 const int TAPS = 24;
@@ -142,6 +169,14 @@ function initHoverEffects() {
                     // hovering nudges it in again.
                     float zoom = 1.0 + (1.0 - uFocus) * 0.1 + uHover * 0.03;
                     vec2 uv = (vUv - 0.5) / zoom + 0.5;
+
+                    // The cloth: the picture moves with the grid over it. A dot pushed right shows what was left
+                    // of it, so the hand opens a lens. (Down on screen is down in the grid, up in the texture.)
+                    if (uWarpOn > 0.5) {
+                        vec2 w = (texture2D(tWarp, vUv).rg * 255.0 - 128.0) / 127.0;
+                        uv -= vec2(w.x * uWarpMax.x, -w.y * uWarpMax.y);
+                        uv = clamp(uv, 0.002, 0.998);
+                    }
 
                     // Two blurs, one set of taps:
                     //   soft   a disc that widens as the slide leaves the centre
@@ -197,7 +232,9 @@ function initHoverEffects() {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
         scene.add(mesh);
 
-        const item = { wrap, mediaEl, mesh, mat, loaded: false, pendingReveal: false, isVideo, radius: 0 };
+        // staged: the work index (js/workIndex.js) stacks its cards in one stage and shows the one marked data-on
+        const item = { wrap, mediaEl, mesh, mat, loaded: false, pendingReveal: false, isVideo, radius: 0, staged: !!wrap.dataset.staged, onShown: null };
+        const offStage = () => item.staged && wrap.dataset.on !== '1';
         items.push(item);
 
         if (isVideo) {
@@ -219,7 +256,7 @@ function initHoverEffects() {
             // Start the card that is on screen; the others start as they arrive (js/lazyVideo.js, appearOnScroll.js),
             // so a visit doesn't download all three project videos up front
             const r = mediaEl.getBoundingClientRect();
-            if (r.bottom > 0 && r.top < window.innerHeight) mediaEl.play().catch(() => {});
+            if (r.bottom > 0 && r.top < window.innerHeight && !offStage()) mediaEl.play().catch(() => {});
         } else {
             // Load texture — if a reveal was already requested, play it now
             new THREE.TextureLoader().load(mediaEl.src, tex => {
@@ -247,6 +284,8 @@ function initHoverEffects() {
         // Re-trigger on every scroll into view; direction from entry position
         const io = new IntersectionObserver(entries => {
             const entry = entries[0];
+            // on a shared stage only the card that is on wipes in as the stage arrives; the others wait their turn
+            if (entry.isIntersecting && offStage()) return;
             gsap.killTweensOf(item.mat.uniforms.uReveal);
             if (entry.isIntersecting) {
                 // Element entered from below → scrolling down → bottom-to-top
@@ -265,25 +304,54 @@ function initHoverEffects() {
 
     function playReveal(item) {
         item.pendingReveal = false;
+        const shown = () => { const then = item.onShown; item.onShown = null; if (then) then(); };
         // A card that a returning picture is shrinking into (transition.js sets
         // data-instant on its wrap) has to be whole the moment that picture is
         // handed over, so it skips the wipe and is simply there.
         if (item.wrap.dataset.instant) {
             item.mat.uniforms.uReveal.value = 1;
+            shown();
             return;
         }
         gsap.to(item.mat.uniforms.uReveal, {
             value: 1,
             duration: 0.9,
             ease: 'expo.out',
+            onComplete: shown,
         });
     }
+
+    // ── A shared stage: one card wipes in over the one that was on ──────
+    // The work index keeps its cards in one place. The card coming on is drawn above the rest and wipes in the way
+    // the list is travelling (dir 1 = from the bottom, -1 = from the top); once it covers the stage, the cards under
+    // it are put out. A film that has no frame yet waits for one, and the card that was on stays until then.
+    let stageOrder = 0;
+    window.__stageFx = {
+        show(wrap, dir) {
+            const item = items.find(it => it.wrap === wrap);
+            if (!item) return;
+            const under = items.filter(it => it.staged && it !== item);
+            under.forEach(it => { it.pendingReveal = false; });
+            item.mesh.renderOrder = ++stageOrder;
+            gsap.killTweensOf(item.mat.uniforms.uReveal);
+            item.mat.uniforms.uDir.value = dir < 0 ? -1.0 : 1.0;
+            item.mat.uniforms.uReveal.value = 0;
+            item.onShown = () => under.forEach(it => {
+                if (it.mesh.renderOrder > item.mesh.renderOrder) return;   // a later card is already on its way over this one
+                gsap.killTweensOf(it.mat.uniforms.uReveal);
+                it.mat.uniforms.uReveal.value = 0;
+            });
+            if (item.loaded) playReveal(item);
+            else item.pendingReveal = true;
+        },
+    };
 
     // ── First image reveal on load ──────────────────────────────────────
     // Fires after a short settle delay so the canvas is ready
     function triggerFirstReveal() {
         const first = items[0];
         if (!first) return;
+        if (first.staged && first.wrap.dataset.on !== '1') return;   // on a shared stage the first card is not always the one on
         first.mat.uniforms.uDir.value = 1.0; // bottom-to-top on load
         first.mat.uniforms.uReveal.value = 0;
         if (first.loaded) playReveal(first);
@@ -346,6 +414,9 @@ function initHoverEffects() {
         const dpr = renderer.getPixelRatio();
         items.forEach(item => {
             const { wrap, mesh, mat } = item;
+            // on a shared stage the films that are fully wiped out are not drawn at all: four stacked full-size planes
+            // cost four times the fill of the one that shows
+            mesh.visible = !item.staged || mat.uniforms.uReveal.value > 0.001;
             const rect = wrap.getBoundingClientRect();
             const W = rect.width, H = rect.height;
             const cx = (rect.left + W / 2) / vw;   // card centre, 0..1 across the viewport
@@ -416,6 +487,7 @@ function initHoverEffects() {
         prevScrollY = curScrollY;
         if (Math.abs(scrollVelo) < 0.05) scrollVelo = 0;
 
+        syncWarp();
         updateMeshes(); // sync with Lenis CSS transform every frame
 
         renderer.setRenderTarget(rt);
