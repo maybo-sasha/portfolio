@@ -15,16 +15,6 @@
     const section = document.getElementById('work');
     const root    = document.documentElement;
 
-    // ── Review switch, on localhost only ───────────────────────────────
-    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
-        const on  = root.classList.contains('home-index') ? 'index' : 'deck';
-        const bar = document.createElement('div');
-        bar.className = 'home-switch';
-        bar.innerHTML = '<span>Home</span>' + ['index', 'deck'].map(m =>
-            '<a href="?home=' + m + '" data-no-transition' + (m === on ? ' aria-current="true"' : '') + '>' + m + '</a>').join('');
-        document.body.appendChild(bar);
-    }
-
     if (!section) return;
     const rows  = Array.from(section.querySelectorAll('.wi-row'));
     const cards = rows.map(row => document.querySelector('main .project-card[href="' + row.getAttribute('href') + '"]'));
