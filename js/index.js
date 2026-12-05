@@ -302,20 +302,6 @@ Particles();
 let destroyScroll = appearOnScroll(sliders, lastChild, cursorAnim);
 initHoverEffects();
 
-// ── Minimal scroll-progress rail (bottom-right) ────────────────────────────
-const railFill = document.querySelector('.scroll-rail-fill');
-if (railFill) {
-    const updateRail = () => {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        railFill.style.height = (p * 100) + '%';
-    };
-    if (window.lenisInstance) window.lenisInstance.on('scroll', updateRail);
-    window.addEventListener('scroll', updateRail, { passive: true });
-    window.addEventListener('resize', updateRail);
-    updateRail();
-}
-
 // ── Where the deck starts ──────────────────────────────────────────────────
 // At the top, unless we are coming back from a project (the head script in
 // index.html leaves its name in __returnTo), in which case on that project's

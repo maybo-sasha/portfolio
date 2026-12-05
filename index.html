@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap">
-    <link rel="stylesheet" href="./style/style.css?v=2026-intro-rise-1">
+    <link rel="stylesheet" href="./style/style.css?v=2026-scroll-cue-1">
     <script src="./js/loader.js?v=5d464b4e904e"></script>
     <script src="./js/lineMask.js?v=9229db047d00"></script>
     <script src="./js/curveWipe.js?v=f0bd3b37c880"></script>
@@ -120,12 +120,6 @@
         </div>
     </nav>
 
-    <!-- Minimal scroll-progress indicator (bottom-right) -->
-    <div class="scroll-rail" aria-hidden="true">
-        <span class="scroll-rail-label">Scroll</span>
-        <span class="scroll-rail-track"><span class="scroll-rail-fill"></span></span>
-    </div>
-
     <!-- Page wrapper (Barba.js) -->
     <div id="wrapper" data-barba="wrapper">
 
@@ -151,6 +145,8 @@
                     <div class="intro-col intro-col--1"><p class="intro-label">What I do</p><p>I design AI decisioning, agentic and conversational experiences that stay explainable and keep people in the loop.</p></div>
                     <div class="intro-col intro-col--2"><p class="intro-label">Experience</p><p>10+ years across B2B and B2C products: design systems, interface design, design leadership and product management.</p></div>
                 </div>
+                <!-- Sasha 12-05: the scroll cue replaces the bottom-right rail; it says there is more below and leaves with the intro -->
+                <div class="scroll-cue scroll-cue--intro" aria-hidden="true"><span>Scroll</span><span class="scroll-cue-line"></span></div>
             </section>
 
             <!-- OptiGenie -->
@@ -329,7 +325,7 @@
     <script src="./js/particales.js"></script>
     <script src="./js/appearOnScroll.js?v=141ede4c6120"></script>
     <script src="./js/hoverEffect.js?v=d77109a31f2c"></script>
-    <script src="./js/index.js?v=9142472c06c6"></script>
+    <script src="./js/index.js?v=725822bf244b"></script>
     <script src="./js/cinema.js?v=563bba4dba5a"></script>
 
     <script src="./js/transitionFade.js?v=73231fe558aa"></script>
@@ -337,7 +333,6 @@
     <script src="./js/decode.js?v=9ebecaeb58f1"></script>
     <script src="./js/transition.js?v=a5881e907b42"></script>
     <script src="./js/workMenu.js"></script>
-    <script src="./js/scrollProgress.js"></script>
     <script src="./js/prefetch.js" defer></script>
     <script src="./js/lazyVideo.js"></script>
     <script>
@@ -349,6 +344,20 @@
             // slide by the time this runs, and its slidechange has been and gone (the name stayed hidden until the next one)
             mark(Array.prototype.indexOf.call(document.querySelectorAll('.slide'), document.querySelector('.slide.is-active')));
             window.addEventListener('slidechange', function (e) { if (e.detail && e.detail.index >= 0) mark(e.detail.index); });
+            // the scroll cue never sits on a column: offsets, not rects, so the columns' entrance lift doesn't count
+            var cue = document.querySelector('.scroll-cue--intro');
+            if (!cue) return;
+            function fit() {
+                var mid = cue.parentNode.clientWidth / 2, low = 0;
+                document.querySelectorAll('.intro-col').forEach(function (c) {
+                    if (c.offsetLeft < mid && c.offsetLeft + c.offsetWidth > mid) low = Math.max(low, c.offsetTop + c.offsetHeight);
+                });
+                cue.classList.toggle('is-cramped', cue.offsetTop < low + 16);
+            }
+            fit();
+            window.addEventListener('resize', fit);
+            window.addEventListener('load', fit);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
         })();
     </script>
     <script src="./js/aboutTexture.js"></script>
