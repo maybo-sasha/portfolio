@@ -846,7 +846,7 @@ main#optigenie .cs-needs .cs-tile, main#optigenie .cs-princ .cs-tile { width: 2.
 main#optigenie .cs-needs h3 { margin: 1.25rem 0 1rem; font-size: clamp(1.6rem, 2.3vw, 2.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; color: var(--ink); max-width: none; }
 main#optigenie .cs-needs ul { list-style: none; margin: 0; padding: 0; }
 main#optigenie .cs-needs li { position: relative; margin: .6rem 0; padding-left: 1.6rem; font-size: clamp(1rem, 1.1vw, 1.125rem); line-height: 1.5; color: var(--muted); }
-main#optigenie .cs-needs li::before { content: ""; position: absolute; left: 0; top: .78em; width: .85rem; height: 1px; background: currentColor; }
+main#optigenie .cs-needs li::before { content: ""; position: absolute; left: 0; top: .78em; width: .85rem; height: 0; border-top: 1px solid currentColor; } /* a border snaps to whole pixels, a 1px box at .78em does not */
 
 /* principles: numbered tiles */
 main#optigenie .cs-princ { list-style: none; margin: clamp(2.5rem, 4vw, 3.5rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); }
@@ -854,6 +854,9 @@ main#optigenie .cs-princ li { display: flex; flex-direction: column; }
 main#optigenie .cs-princ h4 { margin: 1.25rem 0 .9rem; font-size: clamp(1.3rem, 1.8vw, 1.85rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; color: var(--ink); }
 main#optigenie .cs-princ p { margin: 0; font-size: clamp(1rem, 1.1vw, 1.125rem); line-height: 1.65; color: var(--muted); }
 main#optigenie .cs-princ .og-instead { margin-top: auto; padding-top: 1.25rem; color: var(--text); }
+main#optigenie .cs-princ .og-instead span { display: block; margin-bottom: .4rem; color: var(--violet); font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-princ .og-instead span { display: block !important; margin-bottom: .4rem !important; color: var(--violet) !important; font-size: .7rem !important; letter-spacing: .12em !important; } /* OptiGenie had this in its own page CSS; ADS needs it here */
+main#optigenie .cs-princ li > p:not(.og-instead) { padding-bottom: 1.25rem; } /* a gap above the hairline when the column is short (phone) */
 
 /* WHY: a lime chip and one line, under a hairline */
 main#optigenie .cs-why { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); max-width: 58ch; }
@@ -895,6 +898,15 @@ main#optigenie .cs-problems .cs-rows__n { display: block; margin-bottom: .55rem;
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-problems h3 { margin: 0 0 .55rem !important; }
 @media (max-width: 900px) { main#optigenie .cs-problems { grid-template-columns: minmax(0, 1fr); } }
 
+/* principles with a picture on top (ADS: the infographics that show each answer; they bring their own light ground) */
+main#optigenie .cs-princ.cs-princ--fig { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+main#optigenie .cs-princ__fig { margin: 0 0 1.4rem; aspect-ratio: 3 / 2; border-radius: 20px; overflow: hidden; background: #f8f8fb; }
+main#optigenie .cs-princ__fig img { display: block; width: 100%; height: 100%; }
+@media (max-width: 900px) { main#optigenie .cs-princ.cs-princ--fig { grid-template-columns: minmax(0, 1fr); } }
+
+/* a film between rows (ADS: the brief's goal film under the Overview) */
+main#optigenie .cs-film { margin-top: clamp(2.5rem, 4vw, 4rem); }
+
 /* narrow screens */
 @media (max-width: 1100px) {
   main#optigenie .cs-stats--4, main#optigenie .cs-princ { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -934,6 +946,7 @@ main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-sub { line-h
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-head .cs-sub { margin-top: 0 !important; }
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-lead { margin-top: 1.25rem !important; }
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-row .cs-lead { margin-top: 0 !important; }
+main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-row .cs-statement + .cs-lead { margin-top: 1.5rem !important; }
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-resp { margin-bottom: clamp(1.5rem, 3vw, 2.5rem) !important; color: var(--muted) !important; }
 main#optigenie#optigenie#optigenie#optigenie .cs-resp { margin-top: 1.5rem !important; margin-bottom: clamp(1.5rem, 3vw, 2.5rem) !important; color: var(--muted) !important; }
 main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-needs li { margin: .5rem 0 !important; line-height: 1.5 !important; }
