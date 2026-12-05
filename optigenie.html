@@ -772,9 +772,8 @@ main#optigenie .cs-h2b { font-weight: 800; font-size: clamp(1.9rem, 3vw, 3rem); 
 main#optigenie .cs-lead { margin: 1.25rem 0 0; font-size: clamp(1rem, 1.2vw, 1.2rem); line-height: 1.7; color: var(--text); max-width: 62ch; }
 main#optigenie .cs-row .cs-lead { margin-top: 0; }
 
-/* meta row: five cells, a hairline on each, responsibilities beneath */
+/* meta row: five cells inside the page's band (its lines above and below are the only ones), responsibilities beneath */
 main#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: 1.25rem; }
-main#optigenie .ads-meta--five > div { border-top: 1px solid var(--line); padding-top: 1rem; }
 main#optigenie .cs-resp { margin: 0 0 clamp(1.5rem, 3vw, 2.5rem); font-size: clamp(.95rem, 1.05vw, 1.05rem); line-height: 1.6; color: var(--muted); max-width: 90ch; }
 @media (max-width: 1100px) { main#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px)  { main#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -940,7 +939,7 @@ main#optigenie#optigenie#optigenie#optigenie .og-main:not(#og_) .cs-h2b { font-s
 main#optigenie#optigenie#optigenie#optigenie#optigenie .og-main #discovery .cs-why--wide + .media-story { border-top: 1px solid var(--line) !important; }
 /* meta row: the page's metabar is a three-column grid at eight IDs; five cells need nine */
 main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; column-gap: clamp(1rem, 2vw, 2rem) !important; row-gap: 1.5rem !important; }
-main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .ads-meta.ads-meta--five > div { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--line) !important; padding-top: 1rem !important; }
+main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .ads-meta.ads-meta--five > div { border-left: 0 !important; padding-left: 0 !important; border-top: 0 !important; padding-top: 0 !important; }
 @media (max-width: 1100px) { main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 @media (max-width: 720px) { main#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie#optigenie .ads-meta.ads-meta--five { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 /* the hero slot with no number yet: lime, dashed */
